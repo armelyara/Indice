@@ -3,9 +3,6 @@ cli.py -- command-line entry point for Indice.
 
     indice serve   [--host H] [--port P] [--reload] [--open]
     indice analyze <path> [--subject "a, b"] [--format md|pdf] [--out FILE]
-
-`serve` launches the local web app; `analyze` runs the deterministic engine over a
-file or folder and prints (or writes) a report -- no browser, no LLM.
 """
 from __future__ import annotations
 
