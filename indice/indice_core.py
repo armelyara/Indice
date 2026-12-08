@@ -213,6 +213,37 @@ def _load_nlp():
         _NLP = None
     return _NLP
 
+
+class SpacyNER:
+    """Default OPEN extractor: spaCy NER. Lazy, cached, offline, deterministic.
+
+    Implements the injectable Extractor interface: extract(text) -> list[span].
+    `available` is False when no model is installed, so the engine can run degraded
+    (lexicon + regex) and say so, instead of failing silently. Alternative open
+    extractors (GLiNER zero-shot, a biomedical NER) implement the same extract()
+    and are injected via CorrelationEngine(extractor=...), no core change needed.
+    """
+
+    def __init__(self):
+        self._nlp = _load_nlp()
+        self.available = self._nlp is not None
+
+    def extract(self, text):
+        if self._nlp is None:
+            return []
+        spans = []
+        try:
+            for ent in self._nlp(text).ents:
+                lab = _SPACY_MAP.get(ent.label_)
+                if lab:
+                    spans.append({"start": ent.start_char, "end": ent.end_char,
+                                  "label": lab, "canonical": ent.text.strip().upper(),
+                                  "display": ent.text})
+        except Exception:
+            pass
+        return spans
+
+
 _FOLD_MAP = {ord(a): b for a, b in {
     "à": "a", "â": "a", "ä": "a", "á": "a", "ã": "a", "å": "a",
     "ç": "c", "é": "e", "è": "e", "ê": "e", "ë": "e",
@@ -228,7 +259,8 @@ def _fold(s: str) -> str:
 
 
 class CorrelationEngine:
-    def __init__(self, profile: Dict[str, Any], watchlist=None, use_ner=True):
+    def __init__(self, profile: Dict[str, Any], watchlist=None, use_ner=True,
+                 extractor=None):
         self.profile = profile
         self.labels = dict(profile.get("labels", {}))
         self.lexicon = list(profile.get("lexicon", []))
@@ -240,7 +272,27 @@ class CorrelationEngine:
         self.hypotheses = profile.get("hypotheses", [])
         self.alert_rules = list(profile.get("alert_rules", []))
         self.cooccur = profile.get("cooccurrence")
+        # Open extractor (NER). Injected one wins; else spaCy; else degraded + warn.
+        # The warning is surfaced in every AnalysisResult.warnings[] so the app and
+        # CLI can show "mode degrade" instead of the previous silent fallback.
         self.use_ner = use_ner
+        self._warnings = []
+        if extractor is not None:
+            self.ner, self.ner_status = extractor, "injected"
+        elif use_ner:
+            _ner = SpacyNER()
+            if _ner.available:
+                self.ner, self.ner_status = _ner, "active"
+            else:
+                self.ner, self.ner_status = None, "absent"
+                self._warnings.append({
+                    "code": "ner_unavailable",
+                    "message": "NER indisponible : extraction en mode degrade "
+                               "(lexique + regex). Installez un modele spaCy "
+                               "(ex. fr_core_news_md) pour l'extraction ouverte.",
+                })
+        else:
+            self.ner, self.ner_status = None, "disabled"
         # user watchlist: arbitrary subject / selector terms the user is after.
         # They are tagged (label WATCH) and always flagged -> the system follows
         # the user's subject, not a pre-baked keyword list.
@@ -286,18 +338,11 @@ class CorrelationEngine:
                 # label (e.g. "CVE") is what hypotheses/alerts match on by presence.
                 spans.append({"start": m.start(), "end": m.end(), "label": label,
                               "canonical": m.group(0), "display": m.group(0)})
-        if self.use_ner:
-            nlp = _load_nlp()
-            if nlp is not None:
-                try:
-                    for ent in nlp(text).ents:
-                        lab = _SPACY_MAP.get(ent.label_)
-                        if lab:
-                            spans.append({"start": ent.start_char, "end": ent.end_char,
-                                          "label": lab, "canonical": ent.text.strip().upper(),
-                                          "display": ent.text})
-                except Exception:
-                    pass
+        if self.ner is not None:
+            try:
+                spans.extend(self.ner.extract(text))
+            except Exception:
+                pass
         spans.sort(key=lambda s: (s["start"], -(s["end"] - s["start"])))
         chosen, last_end = [], -1
         for s in spans:
@@ -483,9 +528,11 @@ class CorrelationEngine:
                 "leading_confidence": diff[0]["confidence"] if diff else 0.0,
                 "locked": self.locked,
                 "entities": list(self.entities.keys()),
+                "ner_status": self.ner_status,
             },
             "relationships": [list(r) for r in self.relationships],
             "suggested_questions": questions[:4],
             "alerts": alerts,
+            "warnings": list(self._warnings),
             "timeline": self.timeline.export(),
         }
