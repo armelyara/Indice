@@ -259,6 +259,17 @@ async def dossier_graph_ep(dossier_id: str, selectors: Optional[str] = Query(Non
     return dossier_analyze.build_graph(d, selectors or "")
 
 
+@app.get("/api/dossier/{dossier_id}/events")
+async def dossier_events_ep(dossier_id: str, selectors: Optional[str] = Query(None),
+                            _: str = Depends(require_auth)):
+    # Deterministic, offline event correlation (module B): sources describing the same
+    # event are grouped into a dated chronology, each event keeping its provenance.
+    d = dossiers.get_dossier(dossier_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="Dossier not found")
+    return dossier_analyze.correlate_events(d, selectors or "")
+
+
 @app.get("/api/entity-xref")
 async def entity_xref_ep(name: str = Query(...), _: str = Depends(require_auth)):
     # Scan every dossier for this entity name; used for the cross-dossier alert banner.

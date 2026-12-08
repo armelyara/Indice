@@ -166,3 +166,61 @@ def build_graph(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict[str,
                    "cooccur_edges": len(pair_count), "events": len(events)},
         "nodes": nodes, "edges": edges, "events": events,
     }
+
+
+# Cap sources per correlation pass (pairwise cost is O(n^2); bounded input per protocol).
+_MAX_CORR_SOURCES = 300
+
+
+def correlate_events(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict[str, Any]:
+    """Group the dossier's sources into dated events (module B).
+
+    Deterministic and offline: reuses analyze() for the entity set, turns each source
+    into a Signal (text + date + the entities present in it), and clusters sources that
+    describe the same event. Provenance is preserved: each event lists its member
+    sources. No network, no embeddings are computed here (semantics fall back to
+    entity/lexical overlap); a local embedding may be injected upstream later.
+    """
+    from .correlation import Signal, CorrelationOptions, correlate, to_public
+
+    res = analyze(dossier, extra_selectors)
+    ent_low = [(e["name"], (e.get("name") or "").lower()) for e in res.get("entities", [])]
+    all_sources = dossier.get("sources", [])
+    sources = all_sources[:_MAX_CORR_SOURCES]
+
+    meta: Dict[str, Dict[str, Any]] = {}
+    signals: List[Any] = []
+    for src in sources:
+        sid = src.get("id") or ""
+        text = src.get("raw_text") or ""
+        low = text.lower()
+        present = [name for (name, nlow) in ent_low if nlow and nlow in low]
+        meta[sid] = {
+            "title": src.get("title") or src.get("url") or sid,
+            "date": src.get("published_date") or "",
+            "platform": src.get("platform") or "",
+            "url": src.get("url") or "",
+        }
+        signals.append(Signal(
+            id=sid,
+            source=src.get("platform") or src.get("title") or sid,
+            text=text,
+            ts=(src.get("published_date") or None),
+            entities=present,
+        ))
+
+    events = correlate(signals, CorrelationOptions.investigation())
+    out = []
+    for ev in events:
+        pub = to_public(ev)                       # no internal score is exposed
+        pub["members"] = [{"id": m, **meta.get(m, {})} for m in ev.members]
+        out.append(pub)
+
+    return {
+        "dossier_id": dossier.get("id"),
+        "name": dossier.get("name"),
+        "selectors": res.get("selectors", []),
+        "counts": {"sources": len(sources), "events": len(out),
+                   "truncated": len(all_sources) > _MAX_CORR_SOURCES},
+        "events": out,
+    }
