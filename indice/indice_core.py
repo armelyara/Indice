@@ -21,7 +21,86 @@ stays the source of truth so every hypothesis and alert can be justified.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
+from math import exp, sqrt
 from typing import Any, Dict, List, Optional
+
+
+# === Relationship link scoring (A) =====================================
+# Each entity-graph edge gets an INTERNAL weight used only to filter (drop weak
+# edges) and order (strongest first, subject-touching first). The weight is never
+# shown. Deterministic and offline: a weighted sum of countable features, no model
+# and no training. All tunables live in the pack (profile["relationship_weights"]).
+_REL_DEFAULTS = {
+    "w_cooc": 0.30,            # weight of co-occurrence volume (saturating)
+    "w_lift": 0.25,            # weight of normalized association (anti-volume-bias)
+    "w_div": 0.20,             # weight of distinct-source corroboration
+    "k_cooc": 2.0,             # saturation scale for co-occurrence
+    "k_div": 2.0,              # saturation scale for diversity
+    "origin_base": {"rule": 0.60, "both": 0.70, "cooccur": 0.30},
+    "pair_prior": {},          # "LABEL_A|LABEL_B" (sorted) -> float in [0, 1]
+    "pair_prior_default": 0.6,
+    "tau": 0.35,               # surface threshold: edges below are dropped
+}
+
+
+def _sat(x, k):
+    # 0..1, rising with diminishing returns: more evidence helps, but saturates
+    return 1.0 - exp(-float(x) / max(k, 1e-6))
+
+
+@dataclass
+class RelEvidence:
+    """Evidence accumulated for one undirected edge during analysis."""
+    a: str
+    b: str
+    labels: frozenset = field(default_factory=frozenset)
+    cooc: int = 0                                   # distinct co-occurrences
+    source_ids: set = field(default_factory=set)    # distinct sources (corroboration)
+    origin: str = "cooccur"                          # "rule" | "cooccur" | "both"
+
+
+@dataclass
+class ScoredEdge:
+    a: str
+    b: str
+    weight: float                                   # INTERNAL only, never serialized
+    sources: list = field(default_factory=list)     # provenance (SourceRef ids)
+    watch: bool = False                             # touches the user's subject
+
+
+def score_relationships(evidence, counts, categories, weights=None, watchlist=None):
+    """Turn accumulated edge evidence into filtered, ordered edges.
+
+    Pure and deterministic: identical inputs yield the identical order. No training;
+    later the same signature can be backed by a learned model without changing callers.
+    """
+    w = {**_REL_DEFAULTS, **(weights or {})}
+    ob = {**_REL_DEFAULTS["origin_base"], **(w.get("origin_base") or {})}
+    priors = w.get("pair_prior") or {}
+    prior_default = w.get("pair_prior_default", _REL_DEFAULTS["pair_prior_default"])
+    tau = w.get("tau", _REL_DEFAULTS["tau"])
+    wl = {str(t).upper() for t in (watchlist or [])}
+    out = []
+    for ev in evidence.values():
+        ca = max(counts.get(ev.a, 1), 1)
+        cb = max(counts.get(ev.b, 1), 1)
+        lift = min(1.0, ev.cooc / sqrt(ca * cb))        # anti volume-bias
+        div = len(ev.source_ids)
+        base = ob.get(ev.origin, ob["cooccur"])
+        raw = (base
+               + w["w_cooc"] * _sat(ev.cooc, w["k_cooc"])
+               + w["w_lift"] * lift
+               + w["w_div"] * _sat(div, w["k_div"]))
+        pk = "|".join(sorted(ev.labels)) if ev.labels else ""
+        weight = max(0.0, min(1.0, raw)) * priors.get(pk, prior_default)
+        watch = (ev.a.upper() in wl or ev.b.upper() in wl
+                 or categories.get(ev.a) == "WATCH" or categories.get(ev.b) == "WATCH")
+        out.append(ScoredEdge(ev.a, ev.b, round(weight, 4), sorted(ev.source_ids), watch))
+    kept = [e for e in out if e.weight >= tau or e.watch]
+    # subject-touching first, then strongest, then stable by name
+    kept.sort(key=lambda e: (0 if e.watch else 1, -e.weight, e.a, e.b))
+    return kept
 
 
 class Timeline:
@@ -57,8 +136,10 @@ def combine_profiles(profiles, name="Combined", pid="combined"):
     labels, lexicon, seen = {}, [], set()
     patterns, links, hyps, alerts = [], [], [], []
     cooc_labels, cooc_rel = [], None
+    rel_weights = {}
     for prof in profiles:
         labels.update(prof.get("labels", {}))
+        rel_weights.update(prof.get("relationship_weights", {}))
         for lx in prof.get("lexicon", []):
             key = (lx.get("pattern", "").lower(), lx.get("label"))
             if key not in seen:
@@ -77,6 +158,8 @@ def combine_profiles(profiles, name="Combined", pid="combined"):
     combined = {"id": pid, "domain": "Multi", "name": name, "labels": labels,
                 "lexicon": lexicon, "patterns": patterns, "links": links,
                 "hypotheses": hyps, "alert_rules": alerts}
+    if rel_weights:
+        combined["relationship_weights"] = rel_weights
     if cooc_labels:
         combined["cooccurrence"] = {"labels": cooc_labels,
                                     "relation": cooc_rel or "co-mentioned"}
@@ -177,8 +260,7 @@ class CorrelationEngine:
     def reset(self) -> None:
         self.entities: Dict[str, Dict[str, Any]] = {}     # canonical -> {category,count}
         self.labels_present: set = set()                   # categories seen (for by-label refs)
-        self.relationships: List[List[str]] = []          # [[a, b], ...] relationship graph
-        self._rel_set: set = set()
+        self.rel_evidence: Dict[frozenset, RelEvidence] = {}  # edge -> evidence (A)
         self.locked: Optional[str] = None
         self.leading: Optional[str] = None
         self.line = 0
@@ -264,6 +346,40 @@ class CorrelationEngine:
         return out
 
     # ------------------------------------------------------------------ #
+    def _add_edge(self, x, y, lx, ly, ts, text, origin):
+        """Accumulate evidence for the entity-graph edge {x, y} (link scorer A)."""
+        if not x or not y or x == y:
+            return
+        key = frozenset((x, y))
+        ev = self.rel_evidence.get(key)
+        if ev is None:
+            ev = RelEvidence(a=x, b=y, labels=frozenset((lx, ly)), origin=origin)
+            self.rel_evidence[key] = ev
+            # keep the audit trail: one timeline event the first time an edge appears
+            if origin == "rule":
+                sym, rel = "→", "correlated"
+            else:
+                sym, rel = "—", (self.cooccur or {}).get("relation", "co-mentioned")
+            self.timeline.add("link", f"{x} {sym} {y}", ts, detail=rel, source=text)
+        elif ev.origin != origin:
+            ev.origin = "both"
+        ev.cooc += 1
+        ev.source_ids.add(self.line)
+
+    @property
+    def relationships(self):
+        """Scored, filtered, ordered edges as [[a, b], ...]. The per-edge weight is
+        internal (filter + order only) and never exposed."""
+        return [[e.a, e.b] for e in self._scored_edges()]
+
+    def _scored_edges(self):
+        counts = {c: v["count"] for c, v in self.entities.items()}
+        categories = {c: v["category"] for c, v in self.entities.items()}
+        return score_relationships(self.rel_evidence, counts, categories,
+                                   self.profile.get("relationship_weights"),
+                                   self.watchlist)
+
+    # ------------------------------------------------------------------ #
     def analyze_utterance(self, text: str, ts: Optional[str] = None,
                           speaker: Optional[str] = None) -> Dict[str, Any]:
         self.line += 1
@@ -285,32 +401,36 @@ class CorrelationEngine:
             here.append((canon, sp["label"], sp["display"]))
 
         # correlation links -> implied entities / graph edges
+        here_now = {c for (c, _l, _d) in here}
         for lk in self.links:
             w, a = lk["when"], lk["add"]
-            if w in self.entities and a not in self.entities:
+            if w not in self.entities:
+                continue
+            if a not in self.entities:
                 cat = lk.get("category", "ENTITY")
                 self.entities[a] = {"category": cat, "count": 1}
                 self.labels_present.add(cat)
-                self.timeline.add("link", f"{w} → {a}", ts,
-                                  detail=lk.get("relation", "correlated"), source=text)
                 new_entities.append(a)
                 here.append((a, cat, a))
                 new_here.append((a, cat, a))
+            # explicit rule edge w -> a (origin "rule"), only when the trigger is
+            # actually mentioned in THIS utterance -- not merely held in memory
+            if w in here_now:
+                self._add_edge(w, a, self.entities[w]["category"],
+                               self.entities[a]["category"], ts, text, origin="rule")
 
         # cooccurrence -> relationship graph (e.g. who-is-mentioned-with-whom)
         if self.cooccur:
             labels = set(self.cooccur.get("labels", []))
-            nodes = [c for (c, lab, _d) in here if lab in labels]
-            nodes = list(dict.fromkeys(nodes))
+            node_label = {}
+            for (c, lab, _d) in here:
+                if lab in labels and c not in node_label:
+                    node_label[c] = lab
+            nodes = list(node_label.keys())
             for i in range(len(nodes)):
                 for j in range(i + 1, len(nodes)):
-                    key = frozenset((nodes[i], nodes[j]))
-                    if key not in self._rel_set:
-                        self._rel_set.add(key)
-                        self.relationships.append([nodes[i], nodes[j]])
-                        self.timeline.add("link", f"{nodes[i]} — {nodes[j]}", ts,
-                                          detail=self.cooccur.get("relation", "co-mentioned"),
-                                          source=text)
+                    self._add_edge(nodes[i], nodes[j], node_label[nodes[i]],
+                                   node_label[nodes[j]], ts, text, origin="cooccur")
 
         diff = self._score()
         if diff:
