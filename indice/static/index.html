@@ -335,7 +335,7 @@
       dossiers: [], dossierId: null, dossierData: null, dossierNew: "",
       winMin: new Set(), winMax: null, winClosed: new Set(), micError: null,
       searchQ: "", searchResults: [], searchChecked: new Set(), searchError: null, searchBusy: false,
-      dossierAnalysis: null, exportError: null, juxFilter: "all", dossierUploadMsg: "", graphView: false, graphData: null, graphSort: "relation", sortOpen: false, srcFilter: "all",
+      dossierAnalysis: null, exportError: null, juxFilter: "all", dossierUploadMsg: "", graphView: false, graphData: null, graphSort: "relation", sortOpen: false, srcFilter: "all", eventsView: false, eventsData: null,
     };
     let ws = null;
     function emptyRows() { return []; }
@@ -938,8 +938,27 @@
       gLayout(false);
       gHudDraggable();
     }
+    function viewEvents(d) {
+      const r = S.eventsData;
+      const back = `<button class="actbtn" onclick="indice.closeEvents()">← DOSSIER</button>`;
+      const head = (extra) => `<div style="padding:26px 34px;max-width:900px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">${back}<div style="font-size:20px;letter-spacing:.1em">CHRONOLOGIE · ${esc(d.name)}</div>${extra || ""}</div>`;
+      if (!r) return head("") + `<div style="color:var(--fit-sage);font-size:12px">Regroupement des événements…</div></div>`;
+      const evs = r.events || [];
+      const c = r.counts || {};
+      const note = c.truncated ? `<div style="color:var(--fit-scanning);font-size:11px;margin-bottom:12px">Beaucoup de sources : seules les 300 premières sont regroupées.</div>` : "";
+      if (!evs.length) return head("") + note + `<div style="color:var(--fit-text-faint);font-size:12px">Aucun événement : ajoute des sources datées au dossier.</div></div>`;
+      const card = (e) => {
+        const members = (e.members || []).map(m => `<div style="display:grid;grid-template-columns:96px 1fr 90px;gap:8px;padding:6px 0;border-top:1px solid var(--fit-grid-line);font-size:12px"><span style="color:var(--fit-sage)">${esc(m.date || "—")}</span><span style="color:var(--fit-text)">${esc(m.title || m.id)}</span><span style="color:var(--fit-text-muted);text-align:right">${esc(m.platform || "")}</span></div>`).join("");
+        const ents = (e.entities || []).slice(0, 10).map(x => `<span style="display:inline-block;border:1px solid var(--fit-border);color:var(--fit-text-dim);font-size:10px;letter-spacing:.06em;padding:2px 7px;margin:2px 4px 0 0">${esc(x)}</span>`).join("");
+        const multi = (e.size || 1) > 1;
+        return `<div class="win" style="margin-bottom:14px"><div class="hd"><span>${esc(e.ts || "date inconnue")}${multi ? ` · ${e.size} sources` : ""}</span><span class="wc"></span></div><div class="rule"></div><div style="padding:12px 16px">${members}${ents ? `<div style="margin-top:10px">${ents}</div>` : ""}</div></div>`;
+      };
+      return head(`<span style="color:var(--fit-text-faint);font-size:11px;margin-left:auto">${evs.length} événement(s) · ${c.sources || 0} sources</span>`) + note + evs.map(card).join("") + `</div>`;
+    }
+
     function viewDossierDetail(d) {
       if (S.graphView) return viewGraph(d);
+      if (S.eventsView) return viewEvents(d);
       const srcs = (d.sources || []);
       const list = srcs.length ? srcs.map(x => `<div style="display:grid;grid-template-columns:90px 1fr 100px 150px 28px;padding:11px 16px;border-bottom:1px solid var(--fit-grid-line);font-size:12px;align-items:center"><span style="color:var(--fit-sage)">${esc(x.type || "src")}</span><span style="color:var(--fit-green)">${esc(x.title || x.url || x.id)}</span><span style="color:var(--fit-text-muted)">${esc(x.published_date || "")}</span><select onchange="indice.setOrientation('${x.id}', this.value)" style="background:var(--fit-surface-3);border:1px solid var(--fit-border);color:var(--fit-text-muted);font-size:10px;padding:3px 4px;max-width:150px">${["unknown", "media", "pro-gov", "pro-opp", "intl-ngo", "source"].map(o => `<option value="${o}" ${((x.orientation || "unknown") === o) ? "selected" : ""}>${esc(orientInfo(o).l)}</option>`).join("")}</select><button onclick="indice.deleteSource('${x.id}')" title="Supprimer cette source" style="background:transparent;border:none;color:var(--fit-text-faint);font-size:14px;cursor:pointer">×</button></div>`).join("")
         : `<div style="padding:16px;color:var(--fit-text-faint);font-size:12px">Aucune source versée. Lance une recherche, coche les sources pertinentes, puis « Télécharger ».</div>`;
@@ -947,7 +966,7 @@
     <div class="win" style="max-width:900px;margin-bottom:18px"><div class="hd"><span>AJOUTER DES FICHIERS AU DOSSIER</span><span class="wc"></span></div><div class="rule"></div><div style="padding:14px 16px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,audio/*,image/*" onchange="indice.uploadToDossier(this.files)" style="color:var(--fit-text-muted);font-size:12px"/><div style="font-size:11px;color:var(--fit-text-faint);margin-top:8px">PDF · DOCX · TXT · images (OCR) · audio — extrait/transcrit et versé dans le dossier, hors-ligne.</div><div style="margin-top:8px;font-size:12px;color:var(--fit-sage)">${esc(S.dossierUploadMsg || "")}</div></div></div>
     ${searchWin(d)}
     ${win("Sources du dossier (" + srcs.length + ")", list)}
-    ${srcs.length ? `<div style="max-width:900px;margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="actbtn" onclick="indice.openGraph()">VUE D'ENQUÊTE (graphe)</button><button class="actbtn" onclick="indice.analyzeDossier()">\u26a1 ANALYSER LE DOSSIER (avant / maintenant)</button><button class="actbtn" onclick="indice.exportDossier('md')">\u2b07 EXPORT MD</button><button class="actbtn" onclick="indice.exportDossier('pdf')">\u2b07 EXPORT PDF</button>${S.exportError ? `<span style="color:#e5534b;font-size:11px">${esc(S.exportError)}</span>` : ""}</div>` : ""}
+    ${srcs.length ? `<div style="max-width:900px;margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="actbtn" onclick="indice.openGraph()">VUE D'ENQUÊTE (graphe)</button><button class="actbtn" onclick="indice.openEvents()">⧗ CHRONOLOGIE</button><button class="actbtn" onclick="indice.analyzeDossier()">\u26a1 ANALYSER LE DOSSIER (avant / maintenant)</button><button class="actbtn" onclick="indice.exportDossier('md')">\u2b07 EXPORT MD</button><button class="actbtn" onclick="indice.exportDossier('pdf')">\u2b07 EXPORT PDF</button>${S.exportError ? `<span style="color:#e5534b;font-size:11px">${esc(S.exportError)}</span>` : ""}</div>` : ""}
     ${analysisBlock()}</div>`;
     }
     function viewArchive() {
@@ -1166,16 +1185,18 @@
       setQuery: (v) => { S.query = v; if (S.screen === "archive") render(); },
       setDossierNew: (v) => { S.dossierNew = v; },
       createDossier: async () => { const n = (S.dossierNew || "").trim(); if (!n) return; try { await api("/api/dossiers", { method: "POST", json: { name: n } }); S.dossierNew = ""; await loadDossiers(); } catch (e) { } },
-      openDossier: async (id) => { S.searchQ = ""; S.searchResults = []; S.searchChecked = new Set(); S.searchError = null; S.searchBusy = false; S.dossierAnalysis = null; S.exportError = null; S.juxFilter = "all"; S.dossierUploadMsg = ""; S.graphView = false; S.graphData = null; try { const d = await api("/api/dossier/" + id); S.dossierId = id; S.dossierData = d; render(); } catch (e) { } },
+      openDossier: async (id) => { S.searchQ = ""; S.searchResults = []; S.searchChecked = new Set(); S.searchError = null; S.searchBusy = false; S.dossierAnalysis = null; S.exportError = null; S.juxFilter = "all"; S.dossierUploadMsg = ""; S.graphView = false; S.graphData = null; S.eventsView = false; S.eventsData = null; try { const d = await api("/api/dossier/" + id); S.dossierId = id; S.dossierData = d; render(); } catch (e) { } },
       deleteSource: async (sid) => { if (!S.dossierId || !confirm("Supprimer définitivement cette source ?")) return; try { const r = await api("/api/dossier/" + S.dossierId + "/source/" + sid, { method: "DELETE" }); if (r && r.id) S.dossierData = r; S.dossierAnalysis = null; render(); } catch (e) { } },
       deleteDossier: async () => { if (!S.dossierId || !confirm("Supprimer définitivement ce dossier et toutes ses sources ?")) return; try { await api("/api/dossier/" + S.dossierId, { method: "DELETE" }); indice.closeDossier(); } catch (e) { } },
       deleteSession: async (id) => { if (!confirm("Supprimer définitivement cette session archivée ?")) return; try { await api("/api/sessions/" + id, { method: "DELETE" }); await loadArchive(); render(); } catch (e) { } },
       openGraph: async () => { if (!S.dossierId) return; S.graphView = true; S.graphData = null; S.graphSort = "relation"; S.sortOpen = false; S.srcFilter = "all"; render(); try { const g = await api("/api/dossier/" + S.dossierId + "/graph"); S.graphData = g; } catch (e) { S.graphData = { nodes: [], edges: [], events: [], counts: {} }; } render(); },
       closeGraph: () => { S.graphView = false; S.graphData = null; if (GV) { try { window.removeEventListener("resize", gOnResize); } catch (e) { } GV = null; } render(); },
+      openEvents: async () => { if (!S.dossierId) return; S.eventsView = true; S.eventsData = null; render(); try { const r = await api("/api/dossier/" + S.dossierId + "/events"); S.eventsData = r; } catch (e) { S.eventsData = { events: [] }; } render(); },
+      closeEvents: () => { S.eventsView = false; S.eventsData = null; render(); },
       setSort: (k) => gSetSort(k),
       setSrcFilter: (c) => gSetSrcFilter(c),
       closeDrawer: () => gCloseDrawer(),
-      closeDossier: () => { S.dossierId = null; S.dossierData = null; S.searchResults = []; S.searchChecked = new Set(); S.searchQ = ""; S.dossierAnalysis = null; S.exportError = null; S.juxFilter = "all"; S.dossierUploadMsg = ""; S.graphView = false; S.graphData = null; if (GV) { try { window.removeEventListener("resize", gOnResize); } catch (e) { } GV = null; } render(); loadDossiers(); },
+      closeDossier: () => { S.dossierId = null; S.dossierData = null; S.searchResults = []; S.searchChecked = new Set(); S.searchQ = ""; S.dossierAnalysis = null; S.exportError = null; S.juxFilter = "all"; S.dossierUploadMsg = ""; S.graphView = false; S.graphData = null; S.eventsView = false; S.eventsData = null; if (GV) { try { window.removeEventListener("resize", gOnResize); } catch (e) { } GV = null; } render(); loadDossiers(); },
       winMin: (k) => { const key = decodeURIComponent(k); if (S.winMin.has(key)) S.winMin.delete(key); else S.winMin.add(key); render(); },
       winMax: (k) => { const key = decodeURIComponent(k); S.winMax = (S.winMax === key ? null : key); render(); },
       winClose: (k) => { const key = decodeURIComponent(k); S.winClosed.add(key); render(); },
