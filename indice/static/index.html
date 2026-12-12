@@ -335,7 +335,7 @@
       dossiers: [], dossierId: null, dossierData: null, dossierNew: "",
       winMin: new Set(), winMax: null, winClosed: new Set(), micError: null,
       searchQ: "", searchResults: [], searchChecked: new Set(), searchError: null, searchBusy: false,
-      dossierAnalysis: null, exportError: null, juxFilter: "all", dossierUploadMsg: "", graphView: false, graphData: null, graphSort: "relation", sortOpen: false, srcFilter: "all",
+      dossierAnalysis: null, exportError: null, juxFilter: "all", dossierUploadMsg: "", graphView: false, graphData: null, graphSort: "relation", sortOpen: false, srcFilter: "all", chronoData: null, chronoRefDates: {}, chronoBusy: false,
     };
     let ws = null;
     function emptyRows() { return []; }
@@ -745,7 +745,7 @@
   </div>`;
     }
     let GV = null;
-    const SORTS = [["relation", "Relation"], ["date", "Chronologie"], ["location", "Localisation"], ["entity", "Entité"]];
+    const SORTS = [["relation", "Relation"], ["date", "Chronologie"], ["location", "Localisation"]];
     function srcTypes(g) { const set = []; (g.nodes || []).forEach(n => { if (n.kind === "source" && set.indexOf(n.category) < 0) set.push(n.category); }); return set.sort(); }
     function isLoc(cat) { const u = (cat || "").toUpperCase(); return u.indexOf("LOC") >= 0 || u === "GPE" || u.indexOf("LIEU") >= 0; }
     function gDomain(u) { try { const m = (u || "").match(/^https?:\/\/([^\/]+)/i); if (m) return m[1].replace(/^www\./, ""); } catch (e) { } return null; }
@@ -767,10 +767,19 @@
       <div id="gcanvas" style="position:absolute;inset:0;z-index:10"></div>
       ${hud}
       ${rail}
-      <div id="gsheet" style="position:absolute;top:0;right:0;bottom:0;width:340px;max-width:92%;z-index:50;display:none;overflow-y:auto;background:rgba(12,18,23,.97);border-left:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);box-shadow:-10px 0 30px rgba(0,0,0,.6)"></div>
+      <div id="gpanel" style="position:absolute;z-index:50;display:none;width:340px;max-width:92%;max-height:58%;overflow-y:auto;background:rgba(12,18,23,.97);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.6)"></div>
     </div></div>`;
     }
+    function gChronoDateLabel(f){ if(!f.start) return "\u2014"; if(f.end && f.end!==f.start) return f.start+" \u2192 "+f.end; return f.start; }
+    function gChronoKindColor(k){ if(k==="precise") return "var(--fit-green)"; if(k==="evenement") return "var(--fit-sage)"; return "var(--fit-text-muted)"; }
+    function gChronoModel(){
+      const d = S.chronoData || { timeline: [] };
+      const ents = (d.timeline || []).map((f, i) => ({ id: "f:" + i, label: gChronoDateLabel(f), category: f.kind, count: 1, date: f.start, sources: [], fact: f }));
+      const subject = { id: "__subject__", label: (GV && GV.dname) || "SUJET", category: "DOSSIER" };
+      return { subject: subject, ents: ents, cooc: [], srcById: {} };
+    }
     function gModel() {
+      if (S.graphSort === "date") return gChronoModel();
       const g = S.graphData || {};
       const srcById = {}; (g.nodes || []).forEach(n => { if (n.kind === "source") srcById[n.id.slice(2)] = n; });
       const sf = S.srcFilter || "all";
@@ -800,14 +809,21 @@
       return pos;
     }
     function gDatePos(ents, W, H) {
-      const pos = { __subject__: { x: W * 0.18, y: H * 0.55 } };
       const col = ents.slice().sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
       const x = W * 0.42, top = 52, bottom = H - 52, n = col.length;
       const gap = n > 1 ? Math.min(76, (bottom - top) / (n - 1)) : 0;
+      const pos = {};
       col.forEach((e, i) => { pos[e.id] = { x: x, y: n > 1 ? top + i * gap : (top + bottom) / 2 }; });
+      // subject node centered on the middle of the column (neural-network look)
+      const midY = n > 1 ? top + (n - 1) * gap / 2 : (top + bottom) / 2;
+      pos.__subject__ = { x: W * 0.18, y: midY };
       return pos;
     }
     function gCardInner(node, isSub) {
+      if (node.fact) {
+        const f = node.fact, col = gChronoKindColor(f.kind);
+        return `<div style="background:#161d24;border:1px solid rgba(255,255,255,.25);border-left:3px solid ${col};padding:6px 9px;max-width:210px"><div style="display:flex;gap:7px;align-items:baseline"><span style="color:${col};font-size:11px;font-weight:700;white-space:nowrap">${esc(node.label)}</span>${f.about_subject ? `<span style="color:var(--fit-green);font-size:8px">\u25cf sujet</span>` : ""}</div><div style="color:var(--fit-text-dim);font-size:10px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">\u00ab ${esc(f.expression)} \u00bb</div></div>`;
+      }
       const title = esc(gShort(node.label || ""));
       const sub = isSub ? "DOSSIER" : esc(node.category || "ENTITÉ");
       const icon = `<span style="width:16px;height:16px;flex:0 0 16px;background:${isSub ? "var(--fit-green)" : "#243039"};border:1px solid rgba(255,255,255,.25);display:inline-block"></span>`;
@@ -853,6 +869,11 @@
       const used = (mode === "location") ? m.ents.filter(e => isLoc(e.category)) : m.ents;
       const pos = (mode === "date") ? gDatePos(used, W, H) : gRelationPos(used, W, H);
       if (!(m.subject.id in pos)) pos[m.subject.id] = { x: W / 2, y: H / 2 };
+      // chrono reflow: with a fact panel open, push the facts below it down to make room
+      if (mode === "date" && GV.sel && GV.panelH && pos[GV.sel]) {
+        const sy = pos[GV.sel].y, dy = GV.panelH + 14;
+        Object.keys(pos).forEach(id => { if (id !== GV.sel && id !== m.subject.id && pos[id].y > sy) pos[id].y += dy; });
+      }
       const showMeta = (mode === "date");
       Object.keys(GV.cards).forEach(id => {
         const cc = GV.cards[id];
@@ -862,6 +883,7 @@
       });
       Object.keys(pos).forEach(id => { const cc = GV.cards[id]; if (cc) { cc.style.left = pos[id].x + "px"; cc.style.top = pos[id].y + "px"; } });
       GV.pos = pos;
+      gPlacePanel(pos);
       if (animate) gAnimateLines(720); else requestAnimationFrame(gDrawLines);
     }
     function gEntityLabel(eid) { const n = ((S.graphData || {}).nodes || []).find(x => x.id === eid); return n ? n.label : (eid || "").slice(2); }
@@ -870,13 +892,14 @@
       if (id === m.subject.id) { gCloseDrawer(); return; }
       const node = (m.ents || []).find(e => e.id === id); if (!node) { gCloseDrawer(); return; }
       GV.sel = id;
+      if (node.fact) { gShowFactPanel(node); return; }
       const srcs = (node.sources || []).map(sid => m.srcById[sid]).filter(Boolean).slice().sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
       const chrono = srcs.length ? srcs.map(sx => `<div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08)"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--fit-sage);font-size:10px;min-width:74px">${esc(sx.date || "—")}</span><span style="color:var(--fit-green);font-size:11px;font-weight:600;word-break:break-word">${esc(gShort(sx.label || sx.url || ""))}</span><span style="color:var(--fit-text-faint);font-size:9px">${esc(sx.category || "")}</span></div>${sx.excerpt ? `<div style="color:var(--fit-text-muted);font-size:10px;line-height:1.5;margin:4px 0 0 82px">${esc(sx.excerpt)}</div>` : ""}${sx.url ? `<a href="${esc(safeUrl(sx.url))}" target="_blank" rel="noopener" style="color:var(--fit-sage);font-size:9px;word-break:break-all;display:block;margin:3px 0 0 82px">${esc(sx.url)}</a>` : ""}</div>`).join("") : `<div style="color:var(--fit-text-faint);font-size:11px">Aucune source.</div>`;
       const links = (m.cooc || []).filter(pp => pp[0] === id || pp[1] === id).map(pp => { const other = pp[0] === id ? pp[1] : pp[0]; return { label: gEntityLabel(other), w: pp[2] }; }).sort((a, b) => b.w - a.w);
       const linksHtml = links.length ? links.map(x => `<span style="display:inline-block;font-size:10px;padding:3px 8px;margin:0 5px 5px 0;border:1px solid var(--fit-green-dim);color:var(--fit-green);background:var(--fit-surface-2)">${esc(x.label)} <span style="color:var(--fit-text-faint)">${x.w}</span></span>`).join("") : `<span style="color:var(--fit-text-faint);font-size:10px">—</span>`;
       const first = srcs.length ? srcs[0].date : "", last = srcs.length ? srcs[srcs.length - 1].date : "";
       const span = first ? (esc(first) + (last && last !== first ? " → " + esc(last) : "")) : "";
-      GV.sheet.innerHTML = `<div style="padding:16px 16px 22px">
+      const _html = `<div style="padding:16px 16px 22px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="color:var(--fit-green);font-weight:700;font-size:16px;letter-spacing:.04em;word-break:break-word">${esc(node.label)}</div><div style="color:var(--fit-text-faint);font-size:9px;letter-spacing:.1em;margin-top:2px">${esc(node.category || "ENTITÉ")} · ${node.count || 0} MENTIONS · ${srcs.length} SOURCE(S)${span ? " · " + span : ""}</div></div><span onclick="indice.closeDrawer()" style="cursor:pointer;color:var(--fit-text-faint);font-size:14px">✕</span></div>
     <div id="xref-banner" style="margin-top:12px;font-size:10px;color:var(--fit-text-faint)">Vérification inter-dossiers…</div>
     <div style="margin-top:16px;font-size:9px;letter-spacing:.18em;color:var(--fit-sage)">LIÉ À</div>
@@ -884,7 +907,7 @@
     <div style="margin-top:18px;font-size:9px;letter-spacing:.18em;color:var(--fit-sage)">CHRONOLOGIE</div>
     <div style="margin-top:6px">${chrono}</div>
   </div>`;
-      GV.sheet.scrollTop = 0; GV.sheet.style.display = "block";
+      gPanelOpen(_html);
       try {
         const r = await api("/api/entity-xref?name=" + encodeURIComponent(node.label));
         if (!GV || GV.sel !== id) return;
@@ -902,12 +925,46 @@
         const el = document.getElementById("xref-banner"); if (el) { el.style.cssText = "margin-top:12px;font-size:10px;color:var(--fit-text-faint)"; el.textContent = "Croisement inter-dossiers indisponible."; }
       }
     }
-    function gCloseDrawer() { if (GV && GV.sheet) { GV.sheet.style.display = "none"; GV.sel = null; } }
+    function gCloseDrawer() {
+      if (!GV) return;
+      if (GV.panel) GV.panel.style.display = "none";
+      const was = GV.sel; GV.sel = null; GV.panelH = 0;
+      if (was && S.graphSort === "date") gLayout(true);
+    }
+    function gPlacePanel(pos) {
+      if (!GV || !GV.panel || !GV.sel || GV.panel.style.display === "none") return;
+      const p = pos && pos[GV.sel]; if (!p) return;
+      const W = GV.canvas.clientWidth, pw = GV.panel.offsetWidth || 340;
+      let left = p.x - 30; left = Math.max(10, Math.min(left, W - pw - 10));
+      GV.panel.style.left = left + "px"; GV.panel.style.top = (p.y + 22) + "px";
+    }
+    function gPanelOpen(html) {
+      if (!GV || !GV.panel) return;
+      GV.panel.innerHTML = html; GV.panel.style.display = "block"; GV.panel.scrollTop = 0;
+      GV.panelH = GV.panel.offsetHeight || 0;
+      if (S.graphSort === "date") gLayout(true);   // chrono: reflow the column
+      else gPlacePanel(GV.pos);                      // relation/location: overlay, graph intact
+    }
+    function gShowFactPanel(node) {
+      const f = node.fact, col = gChronoKindColor(f.kind);
+      const range = (f.end && f.end !== f.start) ? (esc(f.start) + " \u2192 " + esc(f.end)) : esc(f.start || "\u2014");
+      const src = f.url ? `<a href="${esc(safeUrl(f.url))}" target="_blank" rel="noopener" style="color:var(--fit-sage);font-size:11px;word-break:break-all">${esc(f.source_title || f.source_id)} \u2197</a>` : `<span style="color:var(--fit-sage);font-size:11px">${esc(f.source_title || f.source_id)}</span>`;
+      const html = `<div style="padding:14px 15px 18px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="color:${col};font-weight:700;font-size:15px">${range}</div><div style="color:var(--fit-text-faint);font-size:9px;letter-spacing:.1em;margin-top:2px;text-transform:uppercase">${esc(f.kind)} \u00b7 ${esc(f.method)}${f.ref_date ? " \u00b7 J=" + esc(f.ref_date) : ""}</div></div><span onclick="indice.closeDrawer()" style="cursor:pointer;color:var(--fit-text-faint);font-size:14px">\u2715</span></div><div style="margin-top:12px;font-size:9px;letter-spacing:.18em;color:var(--fit-sage)">EXPRESSION</div><div style="color:var(--fit-green);font-size:12px;margin-top:4px">\u00ab ${esc(f.expression)} \u00bb</div><div style="margin-top:14px;font-size:9px;letter-spacing:.18em;color:var(--fit-sage)">PASSAGE SOURCE</div><div style="color:var(--fit-text-dim);font-size:12px;line-height:1.6;margin-top:4px">${esc(f.text)}</div><div style="margin-top:12px">${src}</div></div>`;
+      gPanelOpen(html);
+    }
     function gSetSort(k) {
       S.graphSort = k; gCloseDrawer();
       const hud = document.getElementById("ghud");
       if (hud) hud.querySelectorAll("[data-sort]").forEach(el => { const on = el.getAttribute("data-sort") === k; el.style.background = on ? "var(--fit-green)" : "transparent"; el.style.color = on ? "var(--fit-ink-on-green)" : "var(--fit-text-dim)"; });
-      gLayout(true);
+      if (k === "date" && !S.chronoData && !S.chronoBusy) { gChronoFetch(); return; }
+      gRebuildCards(); gLayout(true);
+    }
+    async function gChronoFetch() {
+      S.chronoBusy = true;
+      try { S.chronoData = await api("/api/dossier/" + S.dossierId + "/chronology", { method: "POST", json: { ref_dates: S.chronoRefDates || {} } }); }
+      catch (e) { S.chronoData = { timeline: [], undated: [], needs_date: [] }; }
+      S.chronoBusy = false;
+      if (S.graphSort === "date" && GV) { gRebuildCards(); gLayout(true); }
     }
     function gSetSrcFilter(c) {
       S.srcFilter = c; gCloseDrawer();
@@ -930,9 +987,9 @@
       const wrap = document.getElementById("gwrap");
       if (!wrap || !S.graphData || !S.dossierData) return;
       if (GV && GV.wrap === wrap) { gLayout(false); return; }
-      GV = { wrap: wrap, canvas: document.getElementById("gcanvas"), svg: document.getElementById("glines"), sheet: document.getElementById("gsheet"), dname: (S.dossierData.name || ""), cards: {}, sel: null, raf: 0 };
+      GV = { wrap: wrap, canvas: document.getElementById("gcanvas"), svg: document.getElementById("glines"), panel: document.getElementById("gpanel"), dname: (S.dossierData.name || ""), cards: {}, sel: null, panelH: 0, raf: 0 };
       wrap.addEventListener("click", () => gCloseDrawer());
-      if (GV.sheet) GV.sheet.addEventListener("click", (e) => e.stopPropagation());
+      if (GV.panel) GV.panel.addEventListener("click", (e) => e.stopPropagation());
       window.addEventListener("resize", gOnResize);
       gRebuildCards();
       gLayout(false);
@@ -1170,7 +1227,7 @@
       deleteSource: async (sid) => { if (!S.dossierId || !confirm("Supprimer définitivement cette source ?")) return; try { const r = await api("/api/dossier/" + S.dossierId + "/source/" + sid, { method: "DELETE" }); if (r && r.id) S.dossierData = r; S.dossierAnalysis = null; render(); } catch (e) { } },
       deleteDossier: async () => { if (!S.dossierId || !confirm("Supprimer définitivement ce dossier et toutes ses sources ?")) return; try { await api("/api/dossier/" + S.dossierId, { method: "DELETE" }); indice.closeDossier(); } catch (e) { } },
       deleteSession: async (id) => { if (!confirm("Supprimer définitivement cette session archivée ?")) return; try { await api("/api/sessions/" + id, { method: "DELETE" }); await loadArchive(); render(); } catch (e) { } },
-      openGraph: async () => { if (!S.dossierId) return; S.graphView = true; S.graphData = null; S.graphSort = "relation"; S.sortOpen = false; S.srcFilter = "all"; render(); try { const g = await api("/api/dossier/" + S.dossierId + "/graph"); S.graphData = g; } catch (e) { S.graphData = { nodes: [], edges: [], events: [], counts: {} }; } render(); },
+      openGraph: async () => { if (!S.dossierId) return; S.graphView = true; S.graphData = null; S.graphSort = "relation"; S.sortOpen = false; S.srcFilter = "all"; S.chronoData = null; S.chronoRefDates = {}; S.chronoBusy = false; render(); try { const g = await api("/api/dossier/" + S.dossierId + "/graph"); S.graphData = g; } catch (e) { S.graphData = { nodes: [], edges: [], events: [], counts: {} }; } render(); },
       closeGraph: () => { S.graphView = false; S.graphData = null; if (GV) { try { window.removeEventListener("resize", gOnResize); } catch (e) { } GV = null; } render(); },
       setSort: (k) => gSetSort(k),
       setSrcFilter: (c) => gSetSrcFilter(c),

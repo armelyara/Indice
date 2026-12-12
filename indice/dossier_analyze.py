@@ -152,9 +152,21 @@ def build_graph(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict[str,
         for a, b in itertools.combinations(sorted(set(names)), 2):
             pair_count[(a, b)] = pair_count.get((a, b), 0) + 1
             pair_src.setdefault((a, b), []).append(sid)
-    for (a, b), w in sorted(pair_count.items(), key=lambda kv: (-kv[1], kv[0])):
-        edges.append({"id": "c%d" % eid, "source": "e:" + a, "target": "e:" + b,
-                      "kind": "cooccur", "weight": w, "provenance": pair_src[(a, b)]})
+    # Keep only REAL links: score the co-occurrences and drop those below threshold.
+    # A weak link between two otherwise-frequent entities is noise; the subject's own
+    # links are always kept (watchlist). The internal score only filters -- the number
+    # shown on an edge stays the raw co-occurrence count, no score is exposed.
+    from .indice_core import RelEvidence, score_relationships
+    counts = {e["name"]: (e.get("count") or len(ent_sources.get(e["name"], [])) or 1) for e in ents}
+    categories = {e["name"]: (e.get("category") or "") for e in ents}
+    evidence = {(a, b): RelEvidence(a=a, b=b,
+                    labels=frozenset({categories.get(a, ""), categories.get(b, "")}),
+                    cooc=w, source_ids=set(pair_src[(a, b)]), origin="cooccur")
+                for (a, b), w in pair_count.items()}
+    for se in score_relationships(evidence, counts, categories, watchlist=selectors):
+        edges.append({"id": "c%d" % eid, "source": "e:" + se.a, "target": "e:" + se.b,
+                      "kind": "cooccur", "weight": pair_count.get((se.a, se.b), 1),
+                      "provenance": se.sources})
         eid += 1
 
     events.sort(key=lambda x: (x.get("date") or "9999"))
@@ -163,7 +175,7 @@ def build_graph(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict[str,
         "name": dossier.get("name"),
         "selectors": selectors,
         "counts": {"entities": len(ents), "sources": len(sources),
-                   "cooccur_edges": len(pair_count), "events": len(events)},
+                   "cooccur_edges": sum(1 for e in edges if e.get("kind") == "cooccur"), "events": len(events)},
         "nodes": nodes, "edges": edges, "events": events,
     }
 
