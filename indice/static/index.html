@@ -83,16 +83,6 @@
       background: #3a4243
     }
 
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 200;
-      opacity: .05;
-      background: repeating-linear-gradient(0deg, #fff 0, #fff 1px, transparent 1px, transparent 3px)
-    }
-
     @keyframes fit-blink {
 
       0%,
@@ -335,7 +325,7 @@
       dossiers: [], dossierId: null, dossierData: null, dossierNew: "",
       winMin: new Set(), winMax: null, winClosed: new Set(), micError: null,
       searchQ: "", searchResults: [], searchChecked: new Set(), searchError: null, searchBusy: false,
-      dossierAnalysis: null, exportError: null, juxFilter: "all", dossierUploadMsg: "", graphView: false, graphData: null, graphSort: "relation", sortOpen: false, srcFilter: "all", chronoData: null, chronoRefDates: {}, chronoBusy: false,
+      dossierAnalysis: null, exportError: null, juxFilter: "all", dossierUploadMsg: "", graphView: false, graphData: null, graphSort: "relation", sortOpen: false, srcFilter: "all", chronoData: null, chronoRefDates: {}, chronoBusy: false, dateModalOpen: false, dateForm: null, dateBusy: false,
     };
     let ws = null;
     function emptyRows() { return []; }
@@ -995,6 +985,25 @@
       gLayout(false);
       gHudDraggable();
     }
+    function datesWin(d) {
+      const fin = d.dates_finalized, unknown = d.facts_unknown, fs = d.facts_start || "", fe = d.facts_end || "";
+      let body;
+      if (fin) {
+        const per = unknown ? "P\u00e9riode des faits : inconnue"
+          : (fs ? ("Faits : " + esc(fs) + (fe && fe !== fs ? " \u2192 " + esc(fe) : "")) : "P\u00e9riode des faits : non renseign\u00e9e");
+        body = `<div style="padding:12px 16px;display:flex;align-items:center;gap:12px"><span style="color:var(--fit-green);font-size:13px">${per}</span><button class="actbtn" style="margin-left:auto;font-size:11px" onclick="indice.openDates()">MODIFIER</button></div>`;
+      } else {
+        body = `<div style="padding:12px 16px;display:flex;align-items:center;gap:12px"><span style="color:var(--fit-text-muted);font-size:12px">Pr\u00e9ciser la date ou la p\u00e9riode des faits pour finaliser le dossier.</span><button class="actbtn" style="margin-left:auto;font-size:11px" onclick="indice.openDates()">PR\u00c9CISER LES DATES</button></div>`;
+      }
+      return win("Dates des faits", body);
+    }
+    function dateModalHtml() {
+      const f = S.dateForm; if (!f) return "";
+      const sug = f.suggested || {};
+      const fs = f.facts_start || sug.start || "", fe = f.facts_end || sug.end || "";
+      const srcRows = (f.sources || []).map(sx => `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span style="flex:1;min-width:0;color:${sx.needs_j ? "#e0b65a" : "var(--fit-text-dim)"};font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sx.title)}${sx.needs_j ? " \u2014 \u00e0 pr\u00e9ciser" : ""}</span><input type="date" id="df-j-${esc(sx.id)}" value="${esc(sx.j || "")}" style="background:var(--fit-surface-2);border:1px solid var(--fit-border);color:var(--fit-green);font-size:12px;padding:4px 7px"></div>`).join("") || `<div style="color:var(--fit-text-faint);font-size:11px;margin-top:6px">Aucune source.</div>`;
+      return `<div onclick="indice.closeDates()" style="position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:60px 16px;overflow-y:auto"><div onclick="event.stopPropagation()" style="width:560px;max-width:96%;background:var(--fit-surface);border:1px solid var(--fit-border-strong);box-shadow:0 20px 60px rgba(0,0,0,.6)"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--fit-border)"><span style="font-size:14px;letter-spacing:.1em;color:var(--fit-green)">DATES DES FAITS</span><span onclick="indice.closeDates()" style="cursor:pointer;color:var(--fit-text-faint);font-size:16px">\u2715</span></div><div style="padding:18px"><div style="font-size:10px;letter-spacing:.16em;color:var(--fit-sage)">P\u00c9RIODE DES FAITS</div><div style="color:var(--fit-text-faint);font-size:11px;margin:4px 0 8px">Quand l'\u00e9v\u00e9nement a eu lieu. Une date, ou un intervalle.</div><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label style="font-size:11px;color:var(--fit-text-muted)">D\u00e9but <input type="date" id="df-start" value="${esc(fs)}" style="background:var(--fit-surface-2);border:1px solid var(--fit-border);color:var(--fit-green);font-size:12px;padding:4px 7px"></label><label style="font-size:11px;color:var(--fit-text-muted)">Fin <input type="date" id="df-end" value="${esc(fe)}" style="background:var(--fit-surface-2);border:1px solid var(--fit-border);color:var(--fit-green);font-size:12px;padding:4px 7px"></label><label style="font-size:11px;color:var(--fit-text-muted);display:flex;align-items:center;gap:5px"><input type="checkbox" id="df-unknown" ${f.facts_unknown ? "checked" : ""}> inconnue</label></div>${sug.start ? `<div style="color:var(--fit-text-faint);font-size:10px;margin-top:6px">Indice a rep\u00e9r\u00e9 : ${esc(sug.start)}${sug.end && sug.end !== sug.start ? " \u2192 " + esc(sug.end) : ""}</div>` : ""}<div style="height:1px;background:var(--fit-border);margin:16px 0"></div><div style="font-size:10px;letter-spacing:.16em;color:var(--fit-sage)">DATE DE PRODUCTION PAR SOURCE (J)</div><div style="color:var(--fit-text-faint);font-size:11px;margin:4px 0 2px">Quand la source a \u00e9t\u00e9 produite (audio enregistr\u00e9, article publi\u00e9). Sert \u00e0 dater \u00ab hier \u00bb, \u00ab il y a deux semaines \u00bb\u2026 Laisser vide si inconnu.</div>${srcRows}<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px"><button class="actbtn" onclick="indice.closeDates()" style="font-size:11px">ANNULER</button><button class="actbtn" onclick="indice.saveDates()" style="font-size:11px;background:var(--fit-green);color:var(--fit-ink-on-green);border-color:var(--fit-green)">VALIDER</button></div></div></div></div>`;
+    }
     function viewDossierDetail(d) {
       if (S.graphView) return viewGraph(d);
       const srcs = (d.sources || []);
@@ -1004,8 +1013,10 @@
     <div class="win" style="max-width:900px;margin-bottom:18px"><div class="hd"><span>AJOUTER DES FICHIERS AU DOSSIER</span><span class="wc"></span></div><div class="rule"></div><div style="padding:14px 16px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,audio/*,image/*" onchange="indice.uploadToDossier(this.files)" style="color:var(--fit-text-muted);font-size:12px"/><div style="font-size:11px;color:var(--fit-text-faint);margin-top:8px">PDF · DOCX · TXT · images (OCR) · audio — extrait/transcrit et versé dans le dossier, hors-ligne.</div><div style="margin-top:8px;font-size:12px;color:var(--fit-sage)">${esc(S.dossierUploadMsg || "")}</div></div></div>
     ${searchWin(d)}
     ${win("Sources du dossier (" + srcs.length + ")", list)}
+    ${datesWin(d)}
     ${srcs.length ? `<div style="max-width:900px;margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="actbtn" onclick="indice.openGraph()">VUE D'ENQUÊTE (graphe)</button><button class="actbtn" onclick="indice.analyzeDossier()">\u26a1 ANALYSER LE DOSSIER (avant / maintenant)</button><button class="actbtn" onclick="indice.exportDossier('md')">\u2b07 EXPORT MD</button><button class="actbtn" onclick="indice.exportDossier('pdf')">\u2b07 EXPORT PDF</button>${S.exportError ? `<span style="color:#e5534b;font-size:11px">${esc(S.exportError)}</span>` : ""}</div>` : ""}
-    ${analysisBlock()}</div>`;
+    ${analysisBlock()}
+    ${S.dateModalOpen ? dateModalHtml() : ""}</div>`;
     }
     function viewArchive() {
       const rows = S.archive.filter(a => !S.query || ((a.subject || "") + (a.id || "")).toLowerCase().includes(S.query.toLowerCase()))
@@ -1231,6 +1242,16 @@
       closeGraph: () => { S.graphView = false; S.graphData = null; if (GV) { try { window.removeEventListener("resize", gOnResize); } catch (e) { } GV = null; } render(); },
       setSort: (k) => gSetSort(k),
       setSrcFilter: (c) => gSetSrcFilter(c),
+      openDates: async () => { if (!S.dossierId) return; S.dateBusy = true; try { S.dateForm = await api("/api/dossier/" + S.dossierId + "/date-form"); } catch (e) { S.dateForm = { sources: [], suggested: {} }; } S.dateBusy = false; S.dateModalOpen = true; render(); },
+      closeDates: () => { S.dateModalOpen = false; render(); },
+      saveDates: async () => {
+        const g = (id) => document.getElementById(id);
+        const unknown = !!((g("df-unknown") || {}).checked);
+        const start = (g("df-start") || {}).value || "", end = (g("df-end") || {}).value || "";
+        const ref = {}; ((S.dateForm && S.dateForm.sources) || []).forEach(sx => { const el = g("df-j-" + sx.id); if (el && el.value) ref[sx.id] = el.value; });
+        try { const d = await api("/api/dossier/" + S.dossierId + "/dates", { method: "POST", json: { facts_start: unknown ? "" : start, facts_end: unknown ? "" : end, facts_unknown: unknown, ref_dates: ref } }); S.dossierData = d; S.chronoData = null; } catch (e) { }
+        S.dateModalOpen = false; render();
+      },
       closeDrawer: () => gCloseDrawer(),
       closeDossier: () => { S.dossierId = null; S.dossierData = null; S.searchResults = []; S.searchChecked = new Set(); S.searchQ = ""; S.dossierAnalysis = null; S.exportError = null; S.juxFilter = "all"; S.dossierUploadMsg = ""; S.graphView = false; S.graphData = null; if (GV) { try { window.removeEventListener("resize", gOnResize); } catch (e) { } GV = null; } render(); loadDossiers(); },
       winMin: (k) => { const key = decodeURIComponent(k); if (S.winMin.has(key)) S.winMin.delete(key); else S.winMin.add(key); render(); },

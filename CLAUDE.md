@@ -65,3 +65,27 @@ Variables : `INDICE_WEB` (collecte web opt-in), `INDICE_NER` (0 pour desactiver 
 - **Corrélation d'événements** (`correlation.py`) : regroupe les sources qui decrivent le
   meme evenement (temps + espace optionnel + semantique) par composantes connexes.
   Branche au dossier via `dossier_analyze.correlate_events` et `GET /api/dossier/{id}/events`.
+- **Résolveur de dates de faits** (`temporal.py`) : lit la date de chaque fait dans le texte
+  (chronologie des faits != date du document). Déterministe, hors-ligne ; lexique FR/CI +
+  table d'événements connus, en donnée (injectables). `J` = date de production de la source.
+  Branché via `dossier_analyze.facts_chronology` et `POST /api/dossier/{id}/chronology`. Le
+  mode « Chronologie » du graphe aligne les faits ; clic sur un fait -> panneau sous le nœud
+  avec le passage source. Les vrais liens seulement dans le graphe (scoreur branché à `build_graph`).
+
+
+## Feuille de route (versions suivantes)
+- **Capture live / analyse préliminaire séance tenante.** Ouvrir un dossier, poser le sujet,
+  enregistrer un discours (conseil des ministres, conférence de presse) depuis un **flux audio
+  propre** (micro de pupitre / sortie console, pas un téléphone dans la foule) ; ASR offline
+  (Whisper) en continu -> flaggage déterministe (lexique + entités) filtré par le sujet ->
+  à l'arrêt : passages flagués + mots-clés pour monter le dossier vite. **D'abord le
+  quasi-instant** (dès l'arrêt, audio complet, plus précis), le vrai **live** ensuite.
+  Réserves : la qualité dépend du flux (propre vs bruité) ; les questions-réponses (voix
+  superposées) restent dures.
+- **Résolveur A5 — relatif à un autre fait.** Ex. « deux semaines après le conseil des
+  ministres » où l'ancre (le conseil = 15 mars) est connue (citée dans le texte ou dans la
+  table d'événements) : dater l'ancre d'abord, puis calculer. N'utilise pas J.
+- **Modèle des dates (à finir dans la version actuelle).** Date de **réception** = auto
+  (jour d'upload dans Indice, en arrière-plan, jamais demandée). Date de **production (J)**
+  et **date des faits** : lues en **une seule relecture** ; Indice ne demande que ce qui
+  manque, et demande les deux ensemble si les deux manquent (jamais deux formulaires).

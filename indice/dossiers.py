@@ -151,6 +151,28 @@ def set_source_orientation(dossier_id: str, source_id: str, orientation: str):
         return meta
 
 
+def set_dates(dossier_id: str, facts_start: str = "", facts_end: str = "",
+              facts_unknown: bool = False, ref_dates: Optional[Dict[str, str]] = None):
+    """Finalize a dossier's dates: the facts period (dossier-level) and each source's
+    production date J (ref_dates: source_id -> ISO date). Reception date is the auto
+    created_at, never asked. 'Unknown' is allowed, so this never blocks a dossier."""
+    with _LOCK:
+        meta = _read_meta(dossier_id)
+        if meta is None:
+            return None
+        meta["facts_start"] = (facts_start or "").strip()
+        meta["facts_end"] = (facts_end or "").strip()
+        meta["facts_unknown"] = bool(facts_unknown)
+        rd = ref_dates or {}
+        for src in meta.get("sources", []):
+            v = rd.get(src.get("id"))
+            if v:
+                src["published_date"] = str(v).strip()
+        meta["dates_finalized"] = True
+        _write_meta(meta)
+        return meta
+
+
 def delete_dossier(dossier_id: str) -> bool:
     """Erase a whole dossier: metadata and every stored source file."""
     with _LOCK:

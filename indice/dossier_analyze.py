@@ -305,3 +305,35 @@ def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
                    "undated": len(undated), "needs_date": len(needs_date),
                    "truncated": len(all_sources) > _MAX_CORR_SOURCES},
     }
+
+
+def date_form(dossier: Dict[str, Any]) -> Dict[str, Any]:
+    """Backing data for the combined date form at dossier constitution.
+
+    Reception date is automatic (created_at), never asked. For the facts period and each
+    source's production date J, Indice reads the sources once; this returns what it found
+    and what is still missing, so the UI asks ONLY the missing fields (both together when
+    both are missing). 'Unknown' is always an option -- the form never blocks.
+    """
+    res = facts_chronology(dossier)
+    # suggested facts period = span of the dates Indice is sure about (absolute / event)
+    anchored = [f for f in res.get("timeline", []) if f.get("method") in ("absolute", "event") and f.get("start")]
+    starts = sorted(f["start"] for f in anchored)
+    ends = sorted((f.get("end") or f["start"]) for f in anchored)
+    suggested = {"start": starts[0] if starts else "", "end": ends[-1] if ends else ""}
+    needs = {d["source_id"] for d in res.get("needs_date", [])}
+    sources = [{
+        "id": s.get("id"),
+        "title": s.get("title") or s.get("url") or s.get("id"),
+        "j": s.get("published_date") or "",            # production date, if known
+        "needs_j": (s.get("id") in needs),             # relative wording but no J detected
+    } for s in dossier.get("sources", [])]
+    return {
+        "dossier_id": dossier.get("id"),
+        "facts_start": dossier.get("facts_start", ""),
+        "facts_end": dossier.get("facts_end", ""),
+        "facts_unknown": bool(dossier.get("facts_unknown")),
+        "finalized": bool(dossier.get("dates_finalized")),
+        "suggested": suggested,
+        "sources": sources,
+    }

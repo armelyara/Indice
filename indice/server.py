@@ -287,6 +287,32 @@ async def dossier_chronology_ep(dossier_id: str, body: ChronologyBody = Chronolo
     return dossier_analyze.facts_chronology(d, body.ref_dates or {}, body.selectors or "")
 
 
+class DatesBody(BaseModel):
+    facts_start: Optional[str] = None
+    facts_end: Optional[str] = None
+    facts_unknown: Optional[bool] = False
+    ref_dates: Optional[Dict[str, str]] = None        # source_id -> production date J
+
+
+@app.get("/api/dossier/{dossier_id}/date-form")
+async def dossier_date_form_ep(dossier_id: str, _: str = Depends(require_auth)):
+    # What Indice detected vs what is still missing (facts period + per-source J).
+    d = dossiers.get_dossier(dossier_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="Dossier not found")
+    return dossier_analyze.date_form(d)
+
+
+@app.post("/api/dossier/{dossier_id}/dates")
+async def dossier_set_dates_ep(dossier_id: str, body: DatesBody, _: str = Depends(require_auth)):
+    # Finalize the dossier's dates (period of the facts + each source's production date J).
+    d = dossiers.set_dates(dossier_id, body.facts_start or "", body.facts_end or "",
+                           bool(body.facts_unknown), body.ref_dates or {})
+    if not d:
+        raise HTTPException(status_code=404, detail="Dossier not found")
+    return d
+
+
 @app.get("/api/entity-xref")
 async def entity_xref_ep(name: str = Query(...), _: str = Depends(require_auth)):
     # Scan every dossier for this entity name; used for the cross-dossier alert banner.
