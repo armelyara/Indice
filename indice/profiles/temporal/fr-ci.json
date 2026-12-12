@@ -1,0 +1,76 @@
+{
+  "name": "temporal-fr-ci",
+  "description": "Lexique temporel francais + ivoirien pour Moira (temporal tagger). Edite ce fichier (donnee), pas le code.",
+  "lexicon": {
+    "blacklist": [
+      "ne\\s+avant-?hier",
+      "depuis\\s+mathusalem"
+    ],
+    "relative_day": {
+      "aujourd'hui": 0,
+      "ce jour": 0,
+      "hier": -1,
+      "avant-hier": -2,
+      "avant hier": -2,
+      "demain matin": 1,
+      "demain": 1,
+      "apres-demain": 2,
+      "apres demain": 2,
+      "le lendemain": 1,
+      "le surlendemain": 2
+    },
+    "ancien": [
+      "il y a longtemps",
+      "depuis longtemps",
+      "ca fait des mois",
+      "ca fait des annees",
+      "ca fait des lustres",
+      "des lustres"
+    ],
+    "weekend": [
+      "le week-?end",
+      "weekend"
+    ],
+    "ensemaine": [
+      "en semaine"
+    ]
+  },
+  "events": [
+    {
+      "pattern": "coup d'?etat(?: de)? (?:99|1999)|coup d'?etat",
+      "start": "1999-12-24",
+      "end": "1999-12-24",
+      "kind": "evenement"
+    },
+    {
+      "pattern": "(?:chute|arrestation|capture) de gbagbo|(?:leve|enleve).{0,12}gbagbo|gbagbo en avril",
+      "start": "2011-04-11",
+      "end": "2011-04-11",
+      "kind": "evenement"
+    },
+    {
+      "pattern": "hotel ivoire",
+      "start": "2004-11-04",
+      "end": "2004-11-06",
+      "kind": "evenement"
+    },
+    {
+      "pattern": "elections? (?:de )?2010|fin des elections 2010",
+      "start": "2010-11-28",
+      "end": "2011-04-11",
+      "kind": "evenement"
+    },
+    {
+      "pattern": "la rebellion|la guerre",
+      "start": "2002-09-19",
+      "end": "2011-04-11",
+      "kind": "evenement"
+    },
+    {
+      "pattern": "inondations?",
+      "start": null,
+      "end": null,
+      "kind": "inondation"
+    }
+  ]
+}

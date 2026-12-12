@@ -1,4 +1,4 @@
-"""Regression tests for the fact-date resolver (indice.temporal).
+"""Regression tests for the fact-date resolver (indice.moira).
 
 Locks the validated resolution order and the FR/CI lexicon decisions: blacklist
 (figurative) never dated, absolute ignores J, known events, relative-to-document
@@ -6,7 +6,7 @@ from J, vague/old -> 'ancien' (no date). Deterministic and offline.
 """
 import unittest
 
-from indice.temporal import resolve
+from indice.moira import resolve
 
 
 def one(txt, J=None):
@@ -73,6 +73,37 @@ class TemporalTest(unittest.TestCase):
         a = [(f.start, f.end, f.method) for f in one(txt, "2025-04-15")]
         b = [(f.start, f.end, f.method) for f in one(txt, "2025-04-15")]
         self.assertEqual(a, b)
+
+    def test_a5_before_absolute(self):
+        f = one("deux semaines avant le 14 avril 2025")[0]
+        self.assertEqual((f.start, f.method), ("2025-03-31", "anchor"))   # anchor - 14j
+
+    def test_a5_after_event(self):
+        self.assertEqual(one("deux semaines apres le coup d'Etat de 99")[0].start, "2000-01-07")
+
+    def test_a5_veille_of_event(self):
+        self.assertEqual(one("la veille du coup d'Etat de 99")[0].start, "1999-12-23")
+
+    def test_a5_unknown_anchor_not_dated(self):
+        # a vaguely-named anchor with no datable reference is left unresolved, not guessed
+        self.assertEqual(one("deux semaines apres le conseil des ministres"), [])
+
+    def test_pack_matches_builtin(self):
+        # the JSON pack must reproduce the built-in defaults exactly (fidelity), and be present
+        from indice.packs import load_temporal_pack
+        lex, ev = load_temporal_pack()
+        self.assertIsNotNone(lex)
+        self.assertIsNotNone(ev)
+        cases = [("signe le 14 avril 2025", "2025-04-15"),
+                 ("ca fait deux semaines", "2025-04-15"),
+                 ("le coup d'Etat de 99", None),
+                 ("deux semaines avant le 14 avril 2025", None),
+                 ("il est venu avant-hier", "2025-04-15"),
+                 ("il y a longtemps", "2025-04-15")]
+        for txt, J in cases:
+            a = [(f.start, f.end, f.method) for f in resolve(txt, J)[0]]
+            b = [(f.start, f.end, f.method) for f in resolve(txt, J, lexicon=lex, events=ev)[0]]
+            self.assertEqual(a, b, txt)
 
 
 if __name__ == "__main__":

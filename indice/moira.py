@@ -1,5 +1,5 @@
 """
-temporal.py -- fact-date resolver (chronologie des faits).
+moira.py -- Moira, the fact-date resolver (chronologie des faits).
 
 Turns a source text into dated facts: for each temporal mention, it computes the
 date of the FACT (not the date of the document). Pure, offline, deterministic.
@@ -77,6 +77,24 @@ DEFAULT_EVENTS: List[Tuple[Any, Optional[str], Optional[str], str]] = [
     (r"inondations?", None, None, "inondation"),   # rainy season; year from context
 ]
 _RAINY_START, _RAINY_END = (5, 1), (10, 31)        # broad rainy-season window (M,D)
+
+
+# --------------------------------------------------------------------------- #
+def pack_from_json(data):
+    """Pure: turn a parsed temporal pack (JSON dict) into (lexicon, events).
+
+    The app layer does the file I/O and passes the already-parsed data here (keeps the
+    core free of I/O). Returns the shapes resolve() expects; events become
+    (pattern, start, end, kind) tuples. Missing pieces fall back to the built-in defaults."""
+    data = data or {}
+    lex = data.get("lexicon") or DEFAULT_LEXICON
+    ev_raw = data.get("events")
+    if ev_raw is None:
+        events = DEFAULT_EVENTS
+    else:
+        events = [(e.get("pattern", ""), e.get("start"), e.get("end"), e.get("kind", "evenement"))
+                  for e in ev_raw]
+    return lex, events
 
 
 # --------------------------------------------------------------------------- #
@@ -186,6 +204,26 @@ def resolve(text: str, ref_date=None, lexicon: Optional[Dict[str, Any]] = None,
                     # a known event stays kind "evenement" whether it lasts one day or several
                     add(2, m, lambda s0=s0, e0=e0: _interval(_to_date(s0), _to_date(e0),
                         "evenement", "event"))
+
+        # A5. relative to ANOTHER fact: "(N unit) (avant|apres) <anchor>" and
+        # "la veille / le lendemain de <anchor>". The anchor's date comes from an absolute
+        # date or a known event in the trailing text; a vaguely-named anchor with no datable
+        # reference is left unresolved (honest -- not guessed). Works without J.
+        _numI = r"\d+|" + "|".join(_NUMWORDS)
+        for m in re.finditer(r"\b(" + _numI + r")\s+(jour|semaine|mois|an|annee)s?\s+(avant|apres)\b", low):
+            anc = _anchor_find(low[m.end():m.end() + 60], mon, ev, J)
+            if anc:
+                _rs, _re, (ad, bd) = anc
+                sign = -1 if m.group(3) == "avant" else 1
+                base = ad if sign < 0 else bd
+                d = _shift(base, _num_val(m.group(1)), m.group(2), sign)
+                cand.append((1, m.start(), m.end() + _re, (lambda d=d: _day(d, "anchor"))))
+        for m in re.finditer(r"\b(la veille|le lendemain)\s+(?:du |de la |de l'|de |des )", low):
+            anc = _anchor_find(low[m.end():m.end() + 60], mon, ev, J)
+            if anc:
+                _rs, _re, (ad, bd) = anc
+                d = (ad - timedelta(days=1)) if "veille" in m.group(1) else (bd + timedelta(days=1))
+                cand.append((1, m.start(), m.end() + _re, (lambda d=d: _day(d, "anchor"))))
 
         # 6 (vague/old) -- added early as candidate but LOW priority
         for pat in lex.get("ancien", []):
@@ -336,3 +374,55 @@ def _rainy(low: str, J: Optional[date]) -> Dict[str, Any]:
     if y is None:
         return {"start": None, "end": None, "kind": "flou", "method": "event"}
     return _interval(date(y, *_RAINY_START), date(y, *_RAINY_END), "flou", "event")
+
+
+def _num_val(tok):
+    return int(tok) if str(tok).isdigit() else _NUMWORDS.get(tok, 1)
+
+
+def _shift(d0, n, unit, sign):
+    """Shift a date by n units in the given direction (sign -1 before / +1 after)."""
+    if unit == "jour":
+        return d0 + sign * timedelta(days=n)
+    if unit == "semaine":
+        return d0 + sign * timedelta(days=7 * n)
+    if unit == "mois":
+        return _add_months(d0, sign * n)
+    return _add_months(d0, sign * 12 * n)   # an / annee
+
+
+def _anchor_find(trail, mon, ev, J):
+    """Earliest datable anchor in the trailing text: an absolute date or a known event.
+    Returns (start, end, (date_start, date_end)) positions relative to trail, or None."""
+    cands = []
+    m = re.search(r"\d{1,2}/\d{1,2}/\d{4}", trail)
+    if m:
+        p = m.group(0).split("/")
+        try:
+            d = date(int(p[2]), int(p[1]), int(p[0]))
+            cands.append((m.start(), m.end(), (d, d)))
+        except ValueError:
+            pass
+    m = re.search(r"\d{1,2}\s+(?:" + mon + r")(?:\s+\d{4})?", trail)
+    if m:
+        dd = re.match(r"(\d{1,2})\s+(" + mon + r")(?:\s+(\d{4}))?", m.group(0))
+        if dd:
+            y = int(dd.group(3)) if dd.group(3) else (_recent_year(J, _MONTHS[dd.group(2)]) if J else None)
+            if y:
+                try:
+                    d = date(y, _MONTHS[dd.group(2)], int(dd.group(1)))
+                    cands.append((m.start(), m.end(), (d, d)))
+                except ValueError:
+                    pass
+    for pat, s0, e0, kind in ev:
+        if kind == "inondation":
+            continue
+        mm = re.search(pat, trail)
+        if mm:
+            a, b = _to_date(s0), _to_date(e0)
+            if a:
+                cands.append((mm.start(), mm.end(), (a, b or a)))
+    if not cands:
+        return None
+    cands.sort(key=lambda c: c[0])
+    return cands[0]

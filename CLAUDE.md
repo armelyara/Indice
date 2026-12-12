@@ -65,12 +65,21 @@ Variables : `INDICE_WEB` (collecte web opt-in), `INDICE_NER` (0 pour desactiver 
 - **Corrélation d'événements** (`correlation.py`) : regroupe les sources qui decrivent le
   meme evenement (temps + espace optionnel + semantique) par composantes connexes.
   Branche au dossier via `dossier_analyze.correlate_events` et `GET /api/dossier/{id}/events`.
-- **Résolveur de dates de faits** (`temporal.py`) : lit la date de chaque fait dans le texte
+- **Moïra — résolveur de dates de faits** (`moira.py`) : lit la date de chaque fait dans le texte
   (chronologie des faits != date du document). Déterministe, hors-ligne ; lexique FR/CI +
   table d'événements connus, en donnée (injectables). `J` = date de production de la source.
   Branché via `dossier_analyze.facts_chronology` et `POST /api/dossier/{id}/chronology`. Le
   mode « Chronologie » du graphe aligne les faits ; clic sur un fait -> panneau sous le nœud
   avec le passage source. Les vrais liens seulement dans le graphe (scoreur branché à `build_graph`).
+  Inclut **A5** (relatif à un autre fait : « N avant/après <ancre> », « la veille/le lendemain
+  de <ancre> » ; ancre = date absolue ou événement connu ; ancre vague non datable = non résolue).
+  **Lexique = donnée, pas code** : pack `profiles/temporal/fr-ci.json` chargé par l'app
+  (`packs.load_temporal_pack`) et passé à `resolve(lexicon=…, events=…)`. Moïra reste pur
+  (I/O côté app) ; ses dicts intégrés ne servent plus que de **fallback** si le pack manque.
+  (Séparation code/ressource = l'architecture des taggers à règles type HeidelTime.)
+- **Formulaire des dates** à la constitution du dossier : période des faits (dossier) + date de
+  production `J` par source, « inconnue » toujours possible (ne bloque jamais). Réception = auto
+  (`created_at`). `dossier_analyze.date_form`, `dossiers.set_dates`, `GET/POST …/date(-form|s)`.
 
 
 ## Feuille de route (versions suivantes)
@@ -82,10 +91,3 @@ Variables : `INDICE_WEB` (collecte web opt-in), `INDICE_NER` (0 pour desactiver 
   quasi-instant** (dès l'arrêt, audio complet, plus précis), le vrai **live** ensuite.
   Réserves : la qualité dépend du flux (propre vs bruité) ; les questions-réponses (voix
   superposées) restent dures.
-- **Résolveur A5 — relatif à un autre fait.** Ex. « deux semaines après le conseil des
-  ministres » où l'ancre (le conseil = 15 mars) est connue (citée dans le texte ou dans la
-  table d'événements) : dater l'ancre d'abord, puis calculer. N'utilise pas J.
-- **Modèle des dates (à finir dans la version actuelle).** Date de **réception** = auto
-  (jour d'upload dans Indice, en arrière-plan, jamais demandée). Date de **production (J)**
-  et **date des faits** : lues en **une seule relecture** ; Indice ne demande que ce qui
-  manque, et demande les deux ensemble si les deux manquent (jamais deux formulaires).

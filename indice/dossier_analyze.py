@@ -250,7 +250,9 @@ def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
     sentence and its source, and is flagged about_subject when it mentions a selector or
     a known entity, so the UI can filter the subject's own chronology from the rest.
     """
-    from .temporal import resolve, needs_reference
+    from .moira import resolve, needs_reference
+    from .packs import load_temporal_pack
+    lex, ev = load_temporal_pack()
 
     ref_dates = ref_dates or {}
     res = analyze(dossier, extra_selectors)
@@ -274,8 +276,8 @@ def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
         url = src.get("url") or ""
         J = ref_dates.get(sid) or src.get("published_date") or None
 
-        facts, unres = resolve(text, J, source=sid)
-        if J is None and needs_reference(text):
+        facts, unres = resolve(text, J, lexicon=lex, events=ev, source=sid)
+        if J is None and needs_reference(text, lex):
             needs_date.append({"source_id": sid, "title": title})
         for u in unres:
             unresolved.append({"source_id": sid, "snippet": u})
