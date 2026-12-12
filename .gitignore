@@ -26,3 +26,6 @@ capture/
 *.egg-info/
 build/
 dist/
+
+# Working lexicon (source data, becomes a pack later -- not committed)
+docs/chronologie/lexique-temporel-fr-ci.txt

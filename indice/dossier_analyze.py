@@ -224,3 +224,72 @@ def correlate_events(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict
                    "truncated": len(all_sources) > _MAX_CORR_SOURCES},
         "events": out,
     }
+
+
+def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
+                     extra_selectors: str = "") -> Dict[str, Any]:
+    """Timeline of the FACTS stated in the sources -- not the documents' own dates.
+
+    For each source the fact-date resolver reads the date of each fact from the text,
+    using J = the source's reference date (its author's "now"): taken from
+    published_date, or overridden per source via ref_dates (the analyst's answer in the
+    "detect, else ask" flow -- e.g. the interview date of an audio, which is not its
+    reception date). Deterministic and offline. No score is exposed; each fact keeps its
+    sentence and its source, and is flagged about_subject when it mentions a selector or
+    a known entity, so the UI can filter the subject's own chronology from the rest.
+    """
+    from .temporal import resolve, needs_reference
+
+    ref_dates = ref_dates or {}
+    res = analyze(dossier, extra_selectors)
+    selectors = res.get("selectors", [])
+    sel_ent_low = [x for x in sorted(
+        {(s or "").lower() for s in selectors}
+        | {(e.get("name") or "").lower() for e in res.get("entities", [])}) if x]
+
+    all_sources = dossier.get("sources", [])
+    sources = all_sources[:_MAX_CORR_SOURCES]
+
+    timeline: List[Dict[str, Any]] = []
+    undated: List[Dict[str, Any]] = []
+    needs_date: List[Dict[str, Any]] = []
+    unresolved: List[Dict[str, Any]] = []
+
+    for src in sources:
+        sid = src.get("id") or ""
+        text = src.get("raw_text") or ""
+        title = src.get("title") or src.get("url") or sid
+        url = src.get("url") or ""
+        J = ref_dates.get(sid) or src.get("published_date") or None
+
+        facts, unres = resolve(text, J, source=sid)
+        if J is None and needs_reference(text):
+            needs_date.append({"source_id": sid, "title": title})
+        for u in unres:
+            unresolved.append({"source_id": sid, "snippet": u})
+
+        for f in facts:
+            low = (f.span or "").lower()
+            entry = {
+                "start": f.start, "end": f.end, "kind": f.kind, "method": f.method,
+                "expression": f.expression, "text": f.span,
+                "source_id": sid, "source_title": title, "url": url,
+                "ref_date": J,
+                "about_subject": any(x in low for x in sel_ent_low),
+            }
+            (undated if f.start is None else timeline).append(entry)
+
+    # oldest first; ties broken by end date then source for stable order
+    timeline.sort(key=lambda e: (e["start"], e["end"] or e["start"], e["source_id"]))
+    return {
+        "dossier_id": dossier.get("id"),
+        "name": dossier.get("name"),
+        "selectors": selectors,
+        "timeline": timeline,
+        "undated": undated,
+        "needs_date": needs_date,
+        "unresolved": unresolved[:50],
+        "counts": {"sources": len(sources), "facts": len(timeline),
+                   "undated": len(undated), "needs_date": len(needs_date),
+                   "truncated": len(all_sources) > _MAX_CORR_SOURCES},
+    }

@@ -270,6 +270,23 @@ async def dossier_events_ep(dossier_id: str, selectors: Optional[str] = Query(No
     return dossier_analyze.correlate_events(d, selectors or "")
 
 
+class ChronologyBody(BaseModel):
+    selectors: Optional[str] = None
+    # per-source reference date J (the "ask" answer); {} / omitted = detect from metadata
+    ref_dates: Optional[Dict[str, str]] = None
+
+
+@app.post("/api/dossier/{dossier_id}/chronology")
+async def dossier_chronology_ep(dossier_id: str, body: ChronologyBody = ChronologyBody(),
+                                _: str = Depends(require_auth)):
+    # Facts chronology (deterministic, offline): each fact's date is read from the text
+    # with J = the source's reference date (metadata, or overridden per source in body).
+    d = dossiers.get_dossier(dossier_id)
+    if not d:
+        raise HTTPException(status_code=404, detail="Dossier not found")
+    return dossier_analyze.facts_chronology(d, body.ref_dates or {}, body.selectors or "")
+
+
 @app.get("/api/entity-xref")
 async def entity_xref_ep(name: str = Query(...), _: str = Depends(require_auth)):
     # Scan every dossier for this entity name; used for the cross-dossier alert banner.
