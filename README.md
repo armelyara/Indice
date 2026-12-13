@@ -18,6 +18,9 @@ Trois domaines (packs de connaissances) : **cybersécurité (CTI)**, **justice /
 - **ANALYSE** — dépôt de fichiers (PDF / DOCX / images OCR / audio) → extraction → corrélation → rapport.
 - **DOSSIER** — monte un dossier autour d'un sujet : **recherche web** (opt-in) → résultats **cochables** → téléchargement dans le dossier → **juxtaposition avant/maintenant** datée et sourcée → **export Markdown / PDF**.
 - **Rapport déterministe** — ce qui ressort, qui est lié à qui, chronologie, flags, passages-clés **sourcés**.
+- **GRAPHE D'ENQUÊTE** — vue en graphe autour du sujet : **liens réels seulement** (un scoreur écarte le bruit), modes **Relation · Chronologie · Localisation**, nœud-sujet centré, détail qui se déplie **sous le nœud**.
+- **CHRONOLOGIE DES FAITS (Moïra)** — un résolveur chronologique **déterministe, hors-ligne** lit la date de **chaque fait** dans le texte (date absolue, relative au document, événement connu, relative à un autre fait…), distincte de la date du document. Lexique **français + ivoirien** en **pack éditable** (`profiles/temporal/`).
+- **DATES DES FAITS** — à la constitution du dossier : **période des faits** (dossier) + **date de production `J`** par source, « inconnue » toujours possible. La date de réception est automatique.
 
 ## Extraction ouverte
 - **Sélecteurs génériques** (sans lexique) : e-mail, téléphone, IP, URL, @pseudo, montants/FCFA, dates, coordonnées GPS, CVE, IBAN.
@@ -32,6 +35,8 @@ Toute **entité détectée** (personne, organisation, lieu, montant, GPS, IBAN, 
 | Fichier | Rôle |
 |---|---|
 | `indice_core.py` | moteur : extraction (sélecteurs + lexique + NER) → corrélation → hypothèses/lock → alertes → timeline |
+| `correlation.py` | regroupe les sources décrivant le **même événement** (temps + lieu optionnel + sémantique), par composantes connexes |
+| `moira.py` | **résolveur chronologique** déterministe : lit la date de chaque fait (lexique chargé depuis le pack, aucune connaissance en dur) |
 | `packs.py` | charge et fusionne les packs de domaine sélectionnés |
 | `server.py` | FastAPI : auth, WebSocket d'analyse, sessions, **dossiers**, **recherche web**, **export** |
 | `cli.py` | commande `indice` : `serve` (interface) et `analyze` (ligne de commande) |
@@ -39,11 +44,11 @@ Toute **entité détectée** (personne, organisation, lieu, montant, GPS, IBAN, 
 | `doc_ingest.py` | extraction de texte PDF (PyMuPDF) / DOCX / images (OCR RapidOCR) |
 | `dossiers.py` | store local des dossiers d'enquête (fichiers, hors-ligne) |
 | `web_collect.py` | collecte web **opt-in** (Exa / Tavily) — presse, archives |
-| `dossier_analyze.py` | juxtaposition avant/maintenant + entités sur les sources d'un dossier |
+| `dossier_analyze.py` | juxtaposition avant/maintenant, **graphe d'enquête**, **corrélation d'événements**, **chronologie des faits** (via Moïra) et **formulaire des dates** |
 | `dossier_export.py` | export d'un dossier en Markdown / PDF |
 | `db.py` | persistance SQLite (sessions, réglages) |
 | `auth.py` | gate par token (démo-grade — à remplacer en production) |
-| `static/index.html` | interface : INTERCEPT · ANALYSE · REPORT · DOSSIER · ARCHIVE · CONFIG |
+| `static/index.html` | interface : INTERCEPT · ANALYSE · RAPPORT · DOSSIER · ARCHIVE · CONFIG |
 | `profiles/*.json` | packs de connaissances par domaine |
 
 ## Structure du projet
@@ -54,7 +59,7 @@ Indice/
 │   ├── cli.py           # commande `indice` (serve / analyze)
 │   ├── indice_core.py   # moteur ; + packs, dossiers, web_collect, dossier_analyze/export, db, auth…
 │   ├── static/          # interface web + logo (servis par le serveur)
-│   ├── profiles/        # packs de domaine (cybersécurité / investigation / santé)
+│   ├── profiles/        # packs : domaines (cybersécurité / investigation / santé) + lexique temporel (temporal/)
 │   └── config.json      # auth, pipeline, réglages par défaut
 ├── pyproject.toml       # métadonnées + dépendances (installable)
 ├── requirements.txt
