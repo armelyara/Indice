@@ -2,9 +2,7 @@
 moira.py -- Moira, the fact-date resolver (chronologie des faits).
 
 Turns a source text into dated facts: for each temporal mention, it computes the
-date of the FACT (not the date of the document). Pure, offline, deterministic.
-Nothing is sent anywhere; the lexicon and the known-events table are DATA (a pack),
-not code, and can be swapped via resolve(lexicon=..., events=...).
+date of the FACT (not the date of the document).
 
 Resolution order, safest first (validated design):
   1. blacklist (figurative, e.g. "ne avant-hier") -> never dated
@@ -27,7 +25,7 @@ import unicodedata
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
-# --------------------------------------------------------------------------- #
+
 @dataclass
 class DatedFact:
     span: str                 # the sentence the fact was read from
@@ -39,8 +37,8 @@ class DatedFact:
     source: str = ""          # provenance (source id)
 
 
-# --------------------------------------------------------------------------- #
-# Lexicon and events = DATA (ship in the pack; override via resolve(...)).
+
+# Lexicon and events are DATA. 
 _MONTHS = {"janvier": 1, "fevrier": 2, "mars": 3, "avril": 4, "mai": 5, "juin": 6,
            "juillet": 7, "aout": 8, "septembre": 9, "octobre": 10, "novembre": 11,
            "decembre": 12}
@@ -49,37 +47,12 @@ _WEEKDAYS = {"lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3, "vendredi": 4,
 _NUMWORDS = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5,
              "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12}
 
-DEFAULT_LEXICON: Dict[str, Any] = {
-    # figurative: appear temporal, carry no date -> suppress
-    "blacklist": [r"ne\s+avant-?hier", r"depuis\s+mathusalem"],
-    # exact offsets from J, in days
-    "relative_day": {
-        "aujourd'hui": 0, "ce jour": 0,
-        "hier": -1, "avant-hier": -2, "avant hier": -2,
-        "demain matin": 1, "demain": 1, "apres-demain": 2, "apres demain": 2,
-        "le lendemain": 1, "le surlendemain": 2,
-    },
-    # vague/old -> kind "ancien", no date
-    "ancien": [r"il y a longtemps", r"depuis longtemps", r"ca fait des mois",
-               r"ca fait des annees", r"ca fait des lustres", r"des lustres"],
-    "weekend": [r"le week-?end", r"weekend"],      # VEN..DIM nearest before J
-    "ensemaine": [r"en semaine"],                   # LUN..VEN of J's week
-}
-
-# each: (compiled regex, start ISO or None, end ISO or None, kind)
-DEFAULT_EVENTS: List[Tuple[Any, Optional[str], Optional[str], str]] = [
-    (r"coup d'?etat(?: de)? (?:99|1999)|coup d'?etat", "1999-12-24", "1999-12-24", "evenement"),
-    (r"(?:chute|arrestation|capture) de gbagbo|(?:leve|enleve).{0,12}gbagbo|gbagbo en avril",
-     "2011-04-11", "2011-04-11", "evenement"),
-    (r"hotel ivoire", "2004-11-04", "2004-11-06", "evenement"),
-    (r"elections? (?:de )?2010|fin des elections 2010", "2010-11-28", "2011-04-11", "evenement"),
-    (r"la rebellion|la guerre", "2002-09-19", "2011-04-11", "evenement"),
-    (r"inondations?", None, None, "inondation"),   # rainy season; year from context
-]
+# Lexicon and events are DATA, not code: the app loads the pack
+# (profiles/temporal/fr-ci.json) and passes it to resolve(). No built-in copy --
+# the pack is the single source of truth.
 _RAINY_START, _RAINY_END = (5, 1), (10, 31)        # broad rainy-season window (M,D)
 
 
-# --------------------------------------------------------------------------- #
 def pack_from_json(data):
     """Pure: turn a parsed temporal pack (JSON dict) into (lexicon, events).
 
@@ -87,17 +60,12 @@ def pack_from_json(data):
     core free of I/O). Returns the shapes resolve() expects; events become
     (pattern, start, end, kind) tuples. Missing pieces fall back to the built-in defaults."""
     data = data or {}
-    lex = data.get("lexicon") or DEFAULT_LEXICON
-    ev_raw = data.get("events")
-    if ev_raw is None:
-        events = DEFAULT_EVENTS
-    else:
-        events = [(e.get("pattern", ""), e.get("start"), e.get("end"), e.get("kind", "evenement"))
-                  for e in ev_raw]
+    lex = data.get("lexicon") or {}
+    events = [(e.get("pattern", ""), e.get("start"), e.get("end"), e.get("kind", "evenement"))
+              for e in (data.get("events") or [])]
     return lex, events
 
 
-# --------------------------------------------------------------------------- #
 def _strip(s: str) -> str:
     """Lowercase + strip accents, so rules are written once."""
     s = s.lower()
@@ -151,13 +119,12 @@ def _sentences(text: str) -> List[str]:
     return [s.strip() for s in re.split(r"[.!?\n]+", text or "") if s.strip()]
 
 
-# --------------------------------------------------------------------------- #
 # A candidate is (priority, start_char, end_char, builder) where builder() -> dict
 def resolve(text: str, ref_date=None, lexicon: Optional[Dict[str, Any]] = None,
             events=None, source: str = "") -> Tuple[List[DatedFact], List[str]]:
-    """Return (dated_facts, unresolved_snippets). Deterministic and offline."""
-    lex = lexicon or DEFAULT_LEXICON
-    ev = events if events is not None else DEFAULT_EVENTS
+    """Return (dated_facts, unresolved_snippets)"""
+    lex = lexicon or {}
+    ev = events if events is not None else []
     J = _ref_day(ref_date)
     facts: List[DatedFact] = []
     unresolved: List[str] = []
@@ -170,7 +137,7 @@ def resolve(text: str, ref_date=None, lexicon: Optional[Dict[str, Any]] = None,
         low = _strip(sent)
         cand: List[Tuple[int, int, int, Any]] = []
 
-        # 0. blacklist -> suppressed character ranges (never produce a fact)
+        # 0. blacklist -> suppressed character ranges
         suppressed: List[Tuple[int, int]] = []
         for pat in lex.get("blacklist", []):
             for m in re.finditer(pat, low):
@@ -225,7 +192,7 @@ def resolve(text: str, ref_date=None, lexicon: Optional[Dict[str, Any]] = None,
                 d = (ad - timedelta(days=1)) if "veille" in m.group(1) else (bd + timedelta(days=1))
                 cand.append((1, m.start(), m.end() + _re, (lambda d=d: _day(d, "anchor"))))
 
-        # 6 (vague/old) -- added early as candidate but LOW priority
+        # 6 (vague/old)
         for pat in lex.get("ancien", []):
             for m in re.finditer(pat, low):
                 add(7, m, lambda: {"start": None, "end": None, "kind": "ancien", "method": "ancien"})
@@ -294,7 +261,7 @@ def needs_reference(text: str, lexicon: Optional[Dict[str, Any]] = None) -> bool
     """True if the text carries date expressions that only J can resolve (relative to
     the document). Drives the app's 'detect, else ask J' flow: when J is unknown and
     this is True, the analyst must supply the reference date before the chronology."""
-    lex = lexicon or DEFAULT_LEXICON
+    lex = lexicon or {}
     low = _strip(text or "")
     num = r"(?:\d+|" + "|".join(_NUMWORDS) + r")"
     pats = [re.escape(_strip(k)) for k in lex.get("relative_day", {})]
@@ -305,7 +272,7 @@ def needs_reference(text: str, lexicon: Optional[Dict[str, Any]] = None) -> bool
     return any(re.search(pp, low) for pp in pats)
 
 
-# ---- builders (return dict start/end/kind/method) ------------------------- #
+# builders (return dict start/end/kind/method)
 def _day(d: date, method: str) -> Dict[str, Any]:
     return {"start": _iso(d), "end": _iso(d), "kind": "precise", "method": method}
 

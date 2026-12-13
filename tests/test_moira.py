@@ -7,10 +7,13 @@ from J, vague/old -> 'ancien' (no date). Deterministic and offline.
 import unittest
 
 from indice.moira import resolve
+from indice.packs import load_temporal_pack
+
+_LEX, _EV = load_temporal_pack()
 
 
 def one(txt, J=None):
-    facts, _ = resolve(txt, J)
+    facts, _ = resolve(txt, J, lexicon=_LEX, events=_EV)
     return facts
 
 
@@ -88,22 +91,12 @@ class TemporalTest(unittest.TestCase):
         # a vaguely-named anchor with no datable reference is left unresolved, not guessed
         self.assertEqual(one("deux semaines apres le conseil des ministres"), [])
 
-    def test_pack_matches_builtin(self):
-        # the JSON pack must reproduce the built-in defaults exactly (fidelity), and be present
-        from indice.packs import load_temporal_pack
-        lex, ev = load_temporal_pack()
-        self.assertIsNotNone(lex)
-        self.assertIsNotNone(ev)
-        cases = [("signe le 14 avril 2025", "2025-04-15"),
-                 ("ca fait deux semaines", "2025-04-15"),
-                 ("le coup d'Etat de 99", None),
-                 ("deux semaines avant le 14 avril 2025", None),
-                 ("il est venu avant-hier", "2025-04-15"),
-                 ("il y a longtemps", "2025-04-15")]
-        for txt, J in cases:
-            a = [(f.start, f.end, f.method) for f in resolve(txt, J)[0]]
-            b = [(f.start, f.end, f.method) for f in resolve(txt, J, lexicon=lex, events=ev)[0]]
-            self.assertEqual(a, b, txt)
+    def test_pack_is_the_single_source(self):
+        # the pack loads and carries the lexicon + events (no built-in copy in the code)
+        self.assertTrue(_LEX and _EV)
+        self.assertIn("relative_day", _LEX)
+        # and with no lexicon at all, Moira resolves nothing (knowledge lives only in the pack)
+        self.assertEqual(resolve("il est venu hier", "2025-04-15", lexicon={}, events=[])[0], [])
 
 
 if __name__ == "__main__":

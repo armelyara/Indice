@@ -27,16 +27,17 @@ _TEMPORAL_CACHE = None
 
 def load_temporal_pack(name="temporal/fr-ci"):
     """Load Moira's temporal lexicon pack from profiles/ (app-layer I/O) and return
-    (lexicon, events). Cached. On any failure, returns (None, None) so Moira falls back
-    to its built-in defaults -- the resolver keeps working even without the pack."""
+    (lexicon, events). Cached. The pack is the single source of truth: if it is missing
+    or malformed, this raises (loud) rather than silently degrading."""
     global _TEMPORAL_CACHE
     if _TEMPORAL_CACHE is None:
-        try:
-            from .moira import pack_from_json
-            with open(os.path.join(HERE, "profiles", name + ".json"), "r", encoding="utf-8") as f:
-                _TEMPORAL_CACHE = pack_from_json(json.load(f))
-        except Exception:
-            _TEMPORAL_CACHE = (None, None)
+        from .moira import pack_from_json
+        path = os.path.join(HERE, "profiles", name + ".json")
+        with open(path, "r", encoding="utf-8") as f:    # let a missing/broken pack fail loudly
+            lex, events = pack_from_json(json.load(f))
+        if not lex or not events:
+            raise RuntimeError("temporal pack is empty or malformed: %s" % path)
+        _TEMPORAL_CACHE = (lex, events)
     return _TEMPORAL_CACHE
 
 

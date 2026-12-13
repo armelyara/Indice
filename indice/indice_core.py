@@ -1,12 +1,11 @@
 """
 indice_core.py — the domain-agnostic correlation engine behind Indice.
 
-Indice is ONE real-time correlation engine. You point it at a domain by loading a
+Indice is a correlation engine. You point it at a domain by loading a
 *domain profile* (profiles/*.json) that declares:
-  * lexicon / patterns  — what entities to extract (keywords + regex), deterministic
+  * lexicon / patterns  — what entities to extract (keywords + regex)
   * links               — correlation rules that imply related entities (build a graph)
   * hypotheses          — scored candidates (targets, diagnoses, campaigns, incidents)
-                          with weighted criteria and a lock threshold
   * alert_rules         — instant red-flag conditions
 
 Across every domain the universal output is the same pipeline — extract → correlate →
