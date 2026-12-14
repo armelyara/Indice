@@ -172,10 +172,8 @@ def resolve(text: str, ref_date=None, lexicon: Optional[Dict[str, Any]] = None,
                     add(2, m, lambda s0=s0, e0=e0: _interval(_to_date(s0), _to_date(e0),
                         "evenement", "event"))
 
-        # A5. relative to ANOTHER fact: "(N unit) (avant|apres) <anchor>" and
-        # "la veille / le lendemain de <anchor>". The anchor's date comes from an absolute
-        # date or a known event in the trailing text; a vaguely-named anchor with no datable
-        # reference is left unresolved (honest -- not guessed). Works without J.
+        # A5. relative to ANOTHER fact. The anchor's date comes from an absolute
+        
         _numI = r"\d+|" + "|".join(_NUMWORDS)
         for m in re.finditer(r"\b(" + _numI + r")\s+(jour|semaine|mois|an|annee)s?\s+(avant|apres)\b", low):
             anc = _anchor_find(low[m.end():m.end() + 60], mon, ev, J)
