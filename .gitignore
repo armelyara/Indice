@@ -29,3 +29,6 @@ dist/
 
 # Working lexicon (source data, becomes a pack later -- not committed)
 docs/chronologie/lexique-temporel-fr-ci.txt
+
+# Marketing assets (videos, voice recordings) stay local, never in the repo
+marketing/

@@ -19,8 +19,8 @@ Trois domaines (packs de connaissances) : **cybersécurité (CTI)**, **justice /
 - **DOSSIER** — monte un dossier autour d'un sujet : **recherche web** (opt-in) → résultats **cochables** → téléchargement dans le dossier → **juxtaposition avant/maintenant** datée et sourcée → **export Markdown / PDF**.
 - **Rapport déterministe** — ce qui ressort, qui est lié à qui, chronologie, flags, passages-clés **sourcés**.
 - **GRAPHE D'ENQUÊTE** — vue en graphe autour du sujet : **liens réels seulement** (un scoreur écarte le bruit), modes **Relation · Chronologie · Localisation**, nœud-sujet centré, détail qui se déplie **sous le nœud**.
-- **CHRONOLOGIE DES FAITS (Moïra)** — un résolveur chronologique **déterministe, hors-ligne** lit la date de **chaque fait** dans le texte (date absolue, relative au document, événement connu, relative à un autre fait…), distincte de la date du document. Lexique **français + ivoirien** en **pack éditable** (`profiles/temporal/`).
-- **DATES DES FAITS** — à la constitution du dossier : **période des faits** (dossier) + **date de production `J`** par source, « inconnue » toujours possible. La date de réception est automatique.
+- **Moira** — algorithme de chronologie qui lit la date de **chaque fait** dans le texte (date absolue, relative au document, événement connu, relative à un autre fait…), distincte de la date du document. Lexique **français + ivoirien** en **pack éditable** (`profiles/temporal/`).
+- **DATES DES FAITS** — à la constitution du dossier : **période des faits** (dossier) + **date de production `J`** par source.
 
 ## Extraction ouverte
 - **Sélecteurs génériques** (sans lexique) : e-mail, téléphone, IP, URL, @pseudo, montants/FCFA, dates, coordonnées GPS, CVE, IBAN.
@@ -28,8 +28,8 @@ Trois domaines (packs de connaissances) : **cybersécurité (CTI)**, **justice /
 - **Watchlist utilisateur** : le sujet / les sélecteurs saisis pilotent flags, priorité et alertes.
 - Les packs de domaine (`profiles/*.json`) apportent une connaissance métier **optionnelle**, jamais la condition d'entrée.
 
-## Flag (par type, puis par sujet)
-Toute **entité détectée** (personne, organisation, lieu, montant, GPS, IBAN, CVE, arme/violence…) est flaguée automatiquement → flèche vers la matrice. Le **sujet déclaré** (watchlist) ajoute une couche de **priorité** et déclenche le **modal d'alerte URGENT**.
+## Flag par type, puis par sujet
+Toute **entité détectée** (personne, organisation, lieu, montant, GPS, IBAN, CVE, arme/violence…) est flaguée automatiquement. Le **sujet déclaré** (watchlist) ajoute une couche de **priorité** et déclenche le **modal d'alerte URGENT**.
 
 ## Architecture
 | Fichier | Rôle |
