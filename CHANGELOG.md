@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.4
+### Extraction
+- **Téléphones ivoiriens** reconnus avec espaces, points ou tirets (« +225 07 00 00 00 00 », « 07.00.00.00.00 »), indicatif +225 / 00225 facultatif.
+- **Dates qui gardent le jour** : « 12 mars 2025 », « 1er août 2024 », « 12/03/2025 ».
+
+### Dossiers
+- Source sans date : la date est **lue dans le passage** et signalée « (date lue dans le passage) » dans les exports Markdown et PDF.
+
+### Export PDF
+- **Export PDF réparé** : il s'arrêtait sur « Not enough horizontal space » avec fpdf2 2.7 à 2.9. Dépendance bornée à `fpdf2>=2.7,<3`.
+
+### Paquet
+- Liens **Homepage** et **Repository** sur la page PyPI ; liens LICENSE / NOTICE du README en absolu.
+
+### Interne
+- Suite de tests portée à 64 cas (téléphones, dates, export PDF de bout en bout).
+
 ## 0.3.2
 ### Chronologie des faits (Moïra)
 - Nouveau **résolveur chronologique** déterministe et hors-ligne (`moira.py`) : lit la date de
