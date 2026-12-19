@@ -17,7 +17,7 @@ Trois domaines (packs de connaissances) : **cybersécurité (CTI)**, **justice /
 - **INTERCEPT** — écoute micro en direct (FR/EN auto, transcription faster-whisper, VAD énergétique), flags et flèches en temps réel, modal d'alerte.
 - **ANALYSE** — dépôt de fichiers (PDF / DOCX / images OCR / audio) → extraction → corrélation → rapport.
 - **DOSSIER** — monte un dossier autour d'un sujet : **recherche web** (opt-in) → résultats **cochables** → téléchargement dans le dossier → **juxtaposition avant/maintenant** datée et sourcée → **export Markdown / PDF**.
-- **Rapport déterministe** — ce qui ressort, qui est lié à qui, chronologie, flags, passages-clés **sourcés**.
+- **Rapport** — ce qui ressort, qui est lié à qui, chronologie, flags, passages-clés **sourcés**.
 - **GRAPHE D'ENQUÊTE** — vue en graphe autour du sujet : **liens réels seulement** (un scoreur écarte le bruit), modes **Relation · Chronologie · Localisation**, nœud-sujet centré, détail qui se déplie **sous le nœud**.
 - **Moira** — algorithme de chronologie qui lit la date de **chaque fait** dans le texte (date absolue, relative au document, événement connu, relative à un autre fait…), distincte de la date du document. Lexique **français + ivoirien** en **pack éditable** (`profiles/temporal/`).
 - **DATES DES FAITS** — à la constitution du dossier : **période des faits** (dossier) + **date de production `J`** par source.
