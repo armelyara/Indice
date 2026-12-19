@@ -32,3 +32,9 @@ docs/chronologie/lexique-temporel-fr-ci.txt
 
 # Marketing assets (videos, voice recordings) stay local, never in the repo
 marketing/
+
+# Kept on disk, no longer tracked
+docs/
+CLAUDE.md
+CHANGELOG.md
+tests/
