@@ -42,6 +42,8 @@ def to_markdown(dossier: Dict[str, Any], analysis: Dict[str, Any]) -> str:
     if passages:
         for p in passages:
             date = p.get("date") or "date inconnue"
+            if p.get("date_from_text"):
+                date += " (date lue dans le passage)"
             src = p.get("title") or p.get("platform") or "source"
             url = p.get("url") or ""
             matched = ", ".join(p.get("matched", []))
@@ -131,7 +133,10 @@ def to_pdf(dossier: Dict[str, Any], analysis: Dict[str, Any]) -> bytes:
     passages = analysis.get("passages", [])
     if passages:
         for p in passages:
-            line("%s  -  %s" % (p.get("date") or "date inconnue",
+            date = p.get("date") or "date inconnue"
+            if p.get("date_from_text"):
+                date += " (date lue dans le passage)"
+            line("%s  -  %s" % (date,
                                 p.get("title") or p.get("platform") or "source"), "B")
             if p.get("url"):
                 line(p["url"], size=8)

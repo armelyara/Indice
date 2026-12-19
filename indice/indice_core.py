@@ -173,12 +173,16 @@ GENERIC_SELECTORS = [
     (r"https?://[^\s<>\"]+", "URL", "URL"),
     (r"\bCVE-\d{4}-\d{4,7}\b", "CVE", "CVE"),
     (r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "IP", "IP"),
+    # Ivorian 10 digits in pairs, one separator reused
+    (r"(?<![\d+])(?:(?:\+|00)225[\s.-]?)?\d{2}([\s.-]?)\d{2}(?:\1\d{2}){3}(?!\d)", "PHONE", "PHONE"),
     (r"(?:\+\d{1,3}[\s-]?)?\d{3}[\s-]?\d{3}[\s-]?\d{4}", "PHONE", "PHONE"),
     (r"@[A-Za-z0-9_]{2,}", "HANDLE", "HANDLE"),
     (r"-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}", "COORD", "COORD"),
     (r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b", "IBAN", "IBAN"),
     (r"[$\u20ac\u00a3]\s?\d[\d .,]*|\b\d[\d .,]*\s?(?:FCFA|CFA|USD|EUR|euros?|dollars?|milliards?|millions?)\b", "MONEY", "MONEY"),
     (r"(?i)\b(?:janvier|f\u00e9vrier|mars|avril|mai|juin|juillet|ao\u00fbt|septembre|octobre|novembre|d\u00e9cembre|january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{0,2},?\s*\d{4}\b", "DATE", "DATE"),
+    (r"(?i)\b(?:1er|\d{1,2})\s+(?:janvier|f\u00e9vrier|fevrier|mars|avril|mai|juin|juillet|ao\u00fbt|aout|septembre|octobre|novembre|d\u00e9cembre|decembre)\s+\d{4}\b", "DATE", "DATE"),
+    (r"\b\d{1,2}([/.-])\d{1,2}\1(?:19|20)\d{2}\b", "DATE", "DATE"),
     (r"\b(?:19|20)\d{2}\b", "DATE", "DATE"),
 ]
 

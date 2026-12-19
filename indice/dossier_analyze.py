@@ -44,6 +44,21 @@ def _date_key(d: str) -> str:
     return (d or "").strip() or "9999"  # empty dates sort last
 
 
+def _passage_date(passage: str) -> str:
+    """Read a fact date from the passage text itself (used when the source has no
+    published_date). Returns the first absolute-method fact's date -- full day for a
+    precise fact, else year-month -- or "" if nothing absolute is found."""
+    try:
+        from .moira import resolve
+        facts, _ = resolve(passage)
+    except Exception:
+        return ""
+    for f in facts:
+        if f.method == "absolute" and f.start:
+            return f.start if f.kind == "precise" else f.start[:7]
+    return ""
+
+
 def analyze(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict[str, Any]:
     selectors = _selectors(dossier, extra_selectors)
     sources = dossier.get("sources", [])
@@ -51,9 +66,17 @@ def analyze(dossier: Dict[str, Any], extra_selectors: str = "") -> Dict[str, Any
     # 1) dated juxtaposition passages (oldest first = "avant" -> "maintenant")
     passages: List[Dict[str, Any]] = []
     for src in sources:
+        published = src.get("published_date", "")
         for p in _passages_for(src.get("raw_text", ""), selectors):
+            # when the source has no published date, fall back to a date read
+            # from the passage text itself
+            if published:
+                date, date_from_text = published, False
+            else:
+                date, date_from_text = _passage_date(p["passage"]), True
             passages.append({
-                "date": src.get("published_date", ""),
+                "date": date,
+                "date_from_text": date_from_text,
                 "title": src.get("title", ""),
                 "url": src.get("url", ""),
                 "platform": src.get("platform", ""),
