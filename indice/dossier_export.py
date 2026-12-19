@@ -101,6 +101,7 @@ def _latin1(s: str) -> str:
 def to_pdf(dossier: Dict[str, Any], analysis: Dict[str, Any]) -> bytes:
     try:
         from fpdf import FPDF  # fpdf2
+        from fpdf.enums import XPos, YPos
     except Exception:
         raise RuntimeError("Export PDF : installer fpdf2 (pip install fpdf2) cote serveur")
 
@@ -108,19 +109,25 @@ def to_pdf(dossier: Dict[str, Any], analysis: Dict[str, Any]) -> bytes:
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
+    def block(txt, height):
+        # Full-width paragraph. fpdf2 (since 2.5.2) leaves the cursor at the right
+        # edge after multi_cell by default, so the next full-width cell would have no
+        # room ("Not enough horizontal space..."). Go back to the left margin, next line.
+        pdf.multi_cell(0, height, _latin1(txt), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+
     def h(txt, size=13):
         pdf.ln(2)
         pdf.set_font("Helvetica", "B", size)
-        pdf.multi_cell(0, 7, _latin1(txt))
+        block(txt, 7)
         pdf.set_font("Helvetica", "", 10)
 
     def line(txt, style="", size=10):
         pdf.set_font("Helvetica", style, size)
-        pdf.multi_cell(0, 5, _latin1(txt))
+        block(txt, 5)
 
     sel = ", ".join(analysis.get("selectors", []))
     pdf.set_font("Helvetica", "B", 16)
-    pdf.multi_cell(0, 9, _latin1("DOSSIER - " + dossier.get("name", "")))
+    block("DOSSIER - " + dossier.get("name", ""), 9)
     line("%s  -  genere le %s  -  operateur : %s" % (
         dossier.get("id", ""), time.strftime("%d/%m/%Y %H:%M"),
         dossier.get("operator", "-")), size=9)
