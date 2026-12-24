@@ -598,7 +598,7 @@
       el.innerHTML = row1 + row2;
     }
 
-    /* ---- deterministic brief (no LLM, source-traced) ---- */
+    /* deterministic brief */
     function buildBrief() {
       const L = []; const dom = (S.domain || "").toUpperCase();
       const ents = S.summary.entities || [], rels = S.relationships || [], flags = S.flags || [], hyps = S.hypotheses || [];
@@ -1079,7 +1079,7 @@
       const webBody = tog("web", "Autoriser la recherche web", "Éteinte par défaut. Sans clé, Indice reste hors ligne.")
         + (S.webKeys.keyring
           ? keyRow("exa", "Exa") + keyRow("tavily", "Tavily")
-            + `<div style="padding:10px 16px;font-size:10px;color:var(--fit-text-faint);line-height:1.5">Une seule clé suffit. Elle est gardée dans le trousseau de cet ordinateur, jamais dans un fichier d'Indice. Seules les requêtes que vous lancez partent sur Internet.</div>`
+          + `<div style="padding:10px 16px;font-size:10px;color:var(--fit-text-faint);line-height:1.5">Une seule clé suffit. Elle est gardée dans le trousseau de cet ordinateur, jamais dans un fichier d'Indice. Seules les requêtes que vous lancez partent sur Internet.</div>`
           : "");
       const appRow = (label, btn, handler) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--fit-grid-line)"><div style="font-size:12px">${esc(label)}</div><button class="actbtn" onclick="indice.${handler}()">${esc(btn)}</button></div>`;
       const appWin = S.desktop
