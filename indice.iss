@@ -1,5 +1,5 @@
 ; Inno Setup script for the Indice Windows installer.
-;   iscc /DAppVersion=0.3.5 indice.iss   ->   dist\Indice-Setup.exe
+;   iscc /DAppVersion=0.3.6 indice.iss   ->   dist\Indice-Setup.exe
 ; Per-user install (no admin). The user's own data lives in Documents\Indice and is
 ; never written to or removed by the installer or uninstaller.
 
