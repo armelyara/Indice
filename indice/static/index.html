@@ -327,6 +327,7 @@
       results: [], filterEnt: null, termOpen: false, alert: null, alertedKeys: new Set(),
       termLines: [{ t: "Indice terminal — tapez `help`.", c: "var(--fit-sage)" }],
       crossOpen: false, query: "", archive: [], settings: { vad: true, diarize: true, redact: false, autolock: true },
+      webKeys: { keyring: false, exa: false, tavily: false }, desktop: false, appVersion: "",
       dossiers: [], dossierId: null, dossierData: null, dossierNew: "",
       winMin: new Set(), winMax: null, winClosed: new Set(), micError: null,
       searchQ: "", searchResults: [], searchChecked: new Set(), searchError: null, searchBusy: false,
@@ -1067,8 +1068,27 @@
         return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--fit-grid-line)"><div><div style="font-size:12px">${esc(label)}</div><div style="font-size:10px;color:var(--fit-text-faint);margin-top:3px">${esc(hint)}</div></div>
     <button onclick="indice.toggleSetting('${k}')" style="width:40px;height:20px;border:1px solid ${on ? "var(--fit-green)" : "#2c3233"};background:${on ? "rgba(56,239,125,.15)" : "#0b0d0d"};position:relative;padding:0"><span style="position:absolute;top:1px;left:${on ? "21px" : "1px"};width:16px;height:16px;background:${on ? "var(--fit-green)" : "#4e5856"};transition:left .15s"></span></button></div>`;
       };
+      // One API key, kept in the OS keyring, never in an Indice file.
+      const keyRow = (prov, label) => {
+        const saved = S.webKeys[prov];
+        const right = saved
+          ? `<span style="font-size:11px;color:var(--fit-green)">●●●●●●●● enregistrée</span><button class="actbtn" onclick="indice.clearWebKey('${prov}')">EFFACER</button>`
+          : `<input id="${prov}-key" type="password" autocomplete="off" placeholder="Clé ${esc(label)}" style="background:var(--fit-surface-3);border:1px solid var(--fit-border);color:var(--fit-green);font-size:11px;padding:6px 10px;outline:none;width:200px"/><button class="actbtn" onclick="indice.saveWebKey('${prov}')">ENREGISTRER</button>`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--fit-grid-line)"><div style="font-size:12px">${esc(label)}</div><div style="display:flex;gap:8px;align-items:center">${right}</div></div>`;
+      };
+      const webBody = tog("web", "Autoriser la recherche web", "Éteinte par défaut. Sans clé, Indice reste hors ligne.")
+        + (S.webKeys.keyring
+          ? keyRow("exa", "Exa") + keyRow("tavily", "Tavily")
+            + `<div style="padding:10px 16px;font-size:10px;color:var(--fit-text-faint);line-height:1.5">Une seule clé suffit. Elle est gardée dans le trousseau de cet ordinateur, jamais dans un fichier d'Indice. Seules les requêtes que vous lancez partent sur Internet.</div>`
+          : "");
+      const appRow = (label, btn, handler) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--fit-grid-line)"><div style="font-size:12px">${esc(label)}</div><button class="actbtn" onclick="indice.${handler}()">${esc(btn)}</button></div>`;
+      const appWin = S.desktop
+        ? win("Application", appRow("Version " + (S.appVersion || "—"), "VOIR LES MISES À JOUR", "openRelease") + appRow("Dossier des données", "OUVRIR", "openData"))
+        : "";
       return `<div style="padding:26px 34px;max-width:680px"><div style="font-size:22px;letter-spacing:.1em;margin-bottom:20px">CONFIGURATION DU MOTEUR</div>
-    ${win("Moteur", tog("vad", "Silero VAD", "Filtrage de la voix (mode micro)") + tog("autolock", "Verrou automatique", "Verrouiller à la corrélation"))}</div>`;
+    ${win("Moteur", tog("vad", "Silero VAD", "Filtrage de la voix (mode micro)") + tog("autolock", "Verrou automatique", "Verrouiller à la corrélation"))}
+    ${win("Recherche web (option)", webBody)}
+    ${appWin}</div>`;
     }
 
     /* terminal */
@@ -1338,6 +1358,10 @@
       },
       collectChecked: async () => { if (!S.dossierId) return; const sel = (S.searchResults || []).filter(r => S.searchChecked.has(r.id)); if (!sel.length) return; try { const r = await api("/api/dossier/" + S.dossierId + "/collect", { method: "POST", json: { candidates: sel } }); if (r.dossier) S.dossierData = r.dossier; S.searchResults = []; S.searchChecked = new Set(); S.searchQ = ""; render(); } catch (e) { S.searchError = "T\u00e9l\u00e9chargement impossible."; render(); } },
       toggleSetting: (k) => { S.settings[k] = !S.settings[k]; render(); saveSettings(); },
+      saveWebKey: async (prov) => { const el = $(prov + "-key"); const key = el ? el.value : ""; if (!key.trim()) return; try { await api("/api/websearch/key", { method: "PUT", json: { provider: prov, key } }); S.webKeys = await api("/api/websearch"); render(); } catch (e) { } },
+      clearWebKey: async (prov) => { try { await api("/api/websearch/key/" + prov, { method: "DELETE" }); S.webKeys = await api("/api/websearch"); render(); } catch (e) { } },
+      openRelease: async () => { try { await api("/api/open", { method: "POST", json: { target: "releases" } }); } catch (e) { } },
+      openData: async () => { try { await api("/api/open", { method: "POST", json: { target: "data" } }); } catch (e) { } },
       upload: (f) => uploadFile(f),
     };
     async function loadArchive() { try { const r = await api("/api/sessions"); S.archive = r.sessions || []; if (S.screen === "archive") render(); } catch (e) { } }
@@ -1368,8 +1392,9 @@
     }
     async function bootAfterAuth() {
       S.needLogin = false;
-      try { const me = await api("/api/me"); if (me && me.operator_id) S.opId = me.operator_id; } catch (e) { }
+      try { const me = await api("/api/me"); if (me) { if (me.operator_id) S.opId = me.operator_id; if (me.settings) S.settings = Object.assign({}, S.settings, me.settings); S.desktop = !!me.desktop; S.appVersion = me.version || ""; } } catch (e) { }
       try { const d = await api("/api/domains"); if (d && d.domains && d.domains.length) DOMAINS = d.domains; } catch (e) { }
+      try { S.webKeys = await api("/api/websearch"); } catch (e) { }
       render();
     }
     async function boot() {

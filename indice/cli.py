@@ -3,6 +3,7 @@ cli.py -- command-line entry point for Indice.
 
     indice serve   [--host H] [--port P] [--reload] [--open]
     indice analyze <path> [--subject "a, b"] [--format md|pdf] [--out FILE]
+    indice app     (local desktop window, no browser)
 """
 from __future__ import annotations
 
@@ -30,6 +31,71 @@ def _cmd_serve(args):
         url = "http://%s:%d" % (host, args.port)
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     uvicorn.run("indice.server:app", host=args.host, port=args.port, reload=args.reload)
+
+
+def _free_port():
+    """Pick a free TCP port on the loopback interface."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _wait_until_up(port, timeout=30.0):
+    """Block until the local server accepts connections, or the timeout elapses."""
+    import socket
+    import time
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(0.5)
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                return True
+        time.sleep(0.1)
+    return False
+
+
+def _cmd_app(args):
+    """Run Indice as a local desktop window: all processing stays on this machine."""
+    import threading
+    # Keep every file this run produces in a stable, user-visible folder.
+    if not os.environ.get("INDICE_DATA"):
+        data_dir = os.path.join(os.path.expanduser("~"), "Documents", "Indice")
+        os.makedirs(data_dir, exist_ok=True)
+        os.environ["INDICE_DATA"] = data_dir
+    # Let the server enable desktop-only features (Réglages > Application, open folder).
+    os.environ["INDICE_DESKTOP"] = "1"
+
+    try:
+        import webview
+    except ImportError:
+        print("La fenêtre desktop requiert pywebview. Installez-le : pip install \"indice[desktop]\"",
+              file=sys.stderr)
+        return 2
+
+    import uvicorn
+    from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+    # Import the app only after INDICE_DATA is set, so it reads the right data folder.
+    from .server import app
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    port = _free_port()
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+
+    if not _wait_until_up(port):
+        server.should_exit = True
+        print("Le serveur local n'a pas démarré à temps.", file=sys.stderr)
+        return 1
+
+    url = "http://127.0.0.1:%d" % port
+    webview.create_window("Indice", url, width=1280, height=820, min_size=(1024, 700))
+    webview.start()  # blocks until the window is closed
+    server.should_exit = True
+    return 0
 
 
 def _collect_files(path):
@@ -97,6 +163,9 @@ def main(argv=None):
     ps.add_argument("--reload", action="store_true")
     ps.add_argument("--open", action="store_true", help="Ouvrir le navigateur au demarrage.")
     ps.set_defaults(func=_cmd_serve)
+
+    pp = sub.add_parser("app", help="Lancer Indice dans une fenetre desktop locale.")
+    pp.set_defaults(func=_cmd_app)
 
     pa = sub.add_parser("analyze", help="Analyser un fichier/dossier -> rapport.")
     pa.add_argument("path")

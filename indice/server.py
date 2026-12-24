@@ -16,6 +16,10 @@ GET  /api/domains                -> selectable investigation domains
 GET  /api/sessions[?query=]      -> archive list                   (auth)
 GET  /api/sessions/{id}          -> session report                 (auth)
 GET  /api/settings | PUT         -> settings                       (auth)
+GET  /api/websearch              -> web-search key status          (auth)
+PUT  /api/websearch/key          -> store a provider key (keyring) (auth)
+DEL  /api/websearch/key/{prov}   -> remove a provider key          (auth)
+POST /api/open {releases|data}   -> open page / data folder (desktop only, auth)
 POST /api/analyze                -> upload + transcribe + analyze    (auth)
 POST /api/upload                 -> store a file for one TRANSCRIPTION stream (auth)
 WS   /ws/intercept?token=&domains=justice,cti -> live canonical stream (TRANSCRIPTION screen)
@@ -28,12 +32,14 @@ runs, replaying the scripted stream. Set USE_MIC=1 for live microphone capture
 from __future__ import annotations
 
 import asyncio
+import importlib.metadata
 
 import hashlib
 import json
 import logging
 import os
 import re
+import sys
 import tempfile
 import uuid
 import time
@@ -64,6 +70,11 @@ DATA_DIR = os.environ.get("INDICE_DATA", os.getcwd())  # runtime data: user's fo
 UPLOAD_DIR = os.path.join(DATA_DIR, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 MAX_UPLOAD_BYTES = int(os.environ.get("INDICE_MAX_UPLOAD_MB", "50")) * 1024 * 1024
+DESKTOP = os.environ.get("INDICE_DESKTOP") == "1"  # running inside the local desktop app
+try:
+    APP_VERSION = importlib.metadata.version("indice")
+except importlib.metadata.PackageNotFoundError:
+    APP_VERSION = ""
 
 
 async def _read_capped(upload) -> bytes:
@@ -123,6 +134,15 @@ class OrientationBody(BaseModel):
     orientation: str
 
 
+class WebKeyBody(BaseModel):
+    provider: str
+    key: str
+
+
+class OpenBody(BaseModel):
+    target: str
+
+
 ORIENTATIONS = {"media", "pro-gov", "pro-opp", "intl-ngo", "source", "unknown"}
 
 
@@ -151,7 +171,8 @@ async def logout(authorization: Optional[str] = Header(None)):
 
 @app.get("/api/me")
 async def me(_: str = Depends(require_auth)):
-    return {"operator_id": auth_manager.operator_id, "settings": db.get_settings()}
+    return {"operator_id": auth_manager.operator_id, "settings": db.get_settings(),
+            "version": APP_VERSION, "desktop": DESKTOP}
 
 
 @app.get("/api/domains")
@@ -190,6 +211,53 @@ async def read_settings(_: str = Depends(require_auth)):
 async def update_settings(body: SettingsBody, _: str = Depends(require_auth)):
     merged = {**db.get_settings(), **body.settings}
     return {"settings": db.save_settings(merged)}
+
+
+@app.get("/api/websearch")
+async def websearch_status(_: str = Depends(require_auth)):
+    """Whether the keyring is usable and whether each provider has a key (no values)."""
+    return web_collect.key_status()
+
+
+@app.put("/api/websearch/key")
+async def websearch_set_key(body: WebKeyBody, _: str = Depends(require_auth)):
+    try:
+        web_collect.set_key(body.provider, body.key)
+    except web_collect.WebCollectError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return web_collect.key_status()
+
+
+@app.delete("/api/websearch/key/{provider}")
+async def websearch_clear_key(provider: str, _: str = Depends(require_auth)):
+    try:
+        web_collect.clear_key(provider)
+    except web_collect.WebCollectError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return web_collect.key_status()
+
+
+@app.post("/api/open")
+async def open_target(body: OpenBody, _: str = Depends(require_auth)):
+    """Desktop only: open the releases page in the browser, or the data folder in Finder."""
+    if not DESKTOP:
+        raise HTTPException(status_code=403, detail="Disponible seulement dans l'application desktop.")
+    if body.target == "releases":
+        import webbrowser
+        webbrowser.open("https://github.com/armelyara/Indice/releases")
+        return {"opened": "releases"}
+    if body.target == "data":
+        # Reveal the data folder in the OS file manager (DATA_DIR only, never a path from the client).
+        if sys.platform == "darwin":
+            import subprocess
+            subprocess.run(["open", DATA_DIR], check=False)
+        elif os.name == "nt":
+            os.startfile(DATA_DIR)  # noqa: S606  (Windows-only)
+        else:
+            import subprocess
+            subprocess.run(["xdg-open", DATA_DIR], check=False)
+        return {"opened": "data"}
+    raise HTTPException(status_code=400, detail="Cible inconnue.")
 
 
 # ------------------------------ dossiers ----------------------------------- #
