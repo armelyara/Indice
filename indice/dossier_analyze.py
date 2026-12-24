@@ -309,6 +309,7 @@ def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
             low = (f.span or "").lower()
             entry = {
                 "start": f.start, "end": f.end, "kind": f.kind, "method": f.method,
+                "rule": f.rule, "confidence": f.confidence, "flags": f.flags, "anchor": f.anchor,
                 "expression": f.expression, "text": f.span,
                 "source_id": sid, "source_title": title, "url": url,
                 "ref_date": J,

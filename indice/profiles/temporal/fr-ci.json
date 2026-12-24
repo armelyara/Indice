@@ -16,8 +16,10 @@
       "demain": 1,
       "apres-demain": 2,
       "apres demain": 2,
-      "le lendemain": 1,
-      "le surlendemain": 2
+      "ce matin": 0,
+      "ce soir": 0,
+      "cet apres-midi": 0,
+      "cette nuit": 0
     },
     "ancien": [
       "il y a longtemps",
@@ -25,7 +27,9 @@
       "ca fait des mois",
       "ca fait des annees",
       "ca fait des lustres",
-      "des lustres"
+      "des lustres",
+      "ca fait un bail",
+      "un bail"
     ],
     "weekend": [
       "le week-?end",
@@ -33,44 +37,212 @@
     ],
     "ensemaine": [
       "en semaine"
-    ]
+    ],
+    "narrative": {
+      "le lendemain": 1,
+      "au lendemain": 1,
+      "le surlendemain": 2,
+      "la veille": -1,
+      "ce jour-la": 0,
+      "le jour meme": 0,
+      "le meme jour": 0
+    },
+    "relative_period": {
+      "(?:la )?semaine (?:derniere|passee)": [
+        "week",
+        -1
+      ],
+      "la semaine prochaine": [
+        "week",
+        1
+      ],
+      "(?:le )?mois (?:dernier|passe)(?! (?:le |du ))": [
+        "month",
+        -1
+      ],
+      "le mois prochain": [
+        "month",
+        1
+      ],
+      "l'annee prochaine": [
+        "year",
+        1
+      ]
+    },
+    "ago_markers": [
+      "il y a",
+      "y a",
+      "ya",
+      "ca fait",
+      "voici",
+      "voila"
+    ],
+    "idioms": {
+      "huit jours": 7,
+      "quinze jours": 14
+    },
+    "year_parts": {
+      "debut": [
+        "01-01",
+        "03-31"
+      ],
+      "mi": [
+        "05-01",
+        "08-31"
+      ],
+      "fin": [
+        "10-01",
+        "12-31"
+      ],
+      "courant": [
+        "01-01",
+        "12-31"
+      ]
+    }
   },
   "events": [
     {
-      "pattern": "coup d'?etat(?: de)? (?:99|1999)|coup d'?etat",
+      "pattern": "coup d'?etat(?: de)? (?:99|1999)|coup d'?etat(?! (?:au|en|du|de la|a) (?!cote))",
       "start": "1999-12-24",
       "end": "1999-12-24",
-      "kind": "evenement"
+      "kind": "evenement",
+      "name": "coup_etat_1999"
     },
     {
       "pattern": "(?:chute|arrestation|capture) de gbagbo|(?:leve|enleve).{0,12}gbagbo|gbagbo en avril",
       "start": "2011-04-11",
       "end": "2011-04-11",
-      "kind": "evenement"
+      "kind": "evenement",
+      "name": "chute_gbagbo_2011"
     },
     {
       "pattern": "hotel ivoire",
       "start": "2004-11-04",
       "end": "2004-11-06",
-      "kind": "evenement"
+      "kind": "evenement",
+      "name": "hotel_ivoire_2004"
     },
     {
-      "pattern": "elections? (?:de )?2010|fin des elections 2010",
+      "pattern": "elections? (?:de )?2010|fin des elections 2010|crise post-?electorale",
       "start": "2010-11-28",
       "end": "2011-04-11",
-      "kind": "evenement"
+      "kind": "evenement",
+      "name": "crise_post_electorale"
     },
     {
-      "pattern": "la rebellion|la guerre",
+      "pattern": "la rebellion|la guerre (?:de 2002|civile|en cote d'ivoire)|la crise militaro-politique",
       "start": "2002-09-19",
       "end": "2011-04-11",
+      "kind": "evenement",
+      "name": "rebellion_2002_2011"
+    },
+    {
+      "pattern": "inondations?|saison des pluies",
+      "start": null,
+      "end": null,
+      "kind": "inondation",
+      "name": "saison_pluies"
+    },
+    {
+      "name": "can_2023",
+      "pattern": "\\bla can\\b(?: 2023| 2024)?|coupe d'afrique des nations 2023",
+      "start": "2024-01-13",
+      "end": "2024-02-11",
       "kind": "evenement"
     },
     {
-      "pattern": "inondations?",
-      "start": null,
-      "end": null,
-      "kind": "inondation"
+      "name": "independance",
+      "pattern": "fete de l'independance|7 aout|fete nationale",
+      "recurring": "08-07",
+      "kind": "evenement"
+    },
+    {
+      "name": "noel",
+      "pattern": "\\bnoel\\b",
+      "recurring": "12-25",
+      "kind": "evenement"
+    },
+    {
+      "name": "jour_de_l_an",
+      "pattern": "jour de l'an|nouvel an",
+      "recurring": "01-01",
+      "kind": "evenement"
+    },
+    {
+      "name": "tabaski",
+      "pattern": "tabaski|aid el[- ]kebir",
+      "dates": {
+        "2023": [
+          "2023-06-28",
+          "2023-06-28"
+        ],
+        "2024": [
+          "2024-06-16",
+          "2024-06-16"
+        ],
+        "2025": [
+          "2025-06-06",
+          "2025-06-06"
+        ]
+      },
+      "kind": "evenement"
+    },
+    {
+      "name": "ramadan",
+      "pattern": "ramadan|careme musulman",
+      "dates": {
+        "2024": [
+          "2024-03-11",
+          "2024-04-09"
+        ],
+        "2025": [
+          "2025-03-01",
+          "2025-03-30"
+        ]
+      },
+      "kind": "evenement"
+    },
+    {
+      "name": "paques",
+      "pattern": "paques",
+      "dates": {
+        "2024": [
+          "2024-03-31",
+          "2024-03-31"
+        ],
+        "2025": [
+          "2025-04-20",
+          "2025-04-20"
+        ],
+        "2026": [
+          "2026-04-05",
+          "2026-04-05"
+        ]
+      },
+      "kind": "evenement"
+    },
+    {
+      "name": "presidentielle",
+      "pattern": "(?:election )?presidentielle",
+      "dates": {
+        "2010": [
+          "2010-10-31",
+          "2010-10-31"
+        ],
+        "2015": [
+          "2015-10-25",
+          "2015-10-25"
+        ],
+        "2020": [
+          "2020-10-31",
+          "2020-10-31"
+        ],
+        "2025": [
+          "2025-10-25",
+          "2025-10-25"
+        ]
+      },
+      "kind": "evenement"
     }
   ]
 }
