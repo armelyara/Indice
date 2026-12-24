@@ -290,8 +290,8 @@ class CorrelationEngine:
                 self.ner, self.ner_status = None, "absent"
                 self._warnings.append({
                     "code": "ner_unavailable",
-                    "message": "NER indisponible : extraction en mode degrade "
-                               "(lexique + regex). Installez un modele spaCy "
+                    "message": "NER indisponible : extraction en mode dégradé "
+                               "(lexique + regex). Installez un modèle spaCy "
                                "(ex. fr_core_news_md) pour l'extraction ouverte.",
                 })
         else:
@@ -307,7 +307,7 @@ class CorrelationEngine:
             self.lexicon = watch_entries + self.lexicon
             self.alert_rules = self.alert_rules + [{
                 "name": "Sujet suivi", "on_label": "WATCH",
-                "message": "Terme de la liste de surveillance mentionne.",
+                "message": "Terme de la liste de surveillance mentionné.",
                 "urgency": "URGENT"}]
             self.labels.setdefault("WATCH", "#bfa6ea")
         self.reset()
@@ -485,13 +485,13 @@ class CorrelationEngine:
             top = diff[0]
             if top["name"] != self.leading:
                 self.leading = top["name"]
-                self.timeline.add("lead", f"Leading: {top['name']}", ts,
+                self.timeline.add("lead", f"En tête : {top['name']}", ts,
                                   detail=f"{top['confidence']:.0%}")
             second = diff[1]["score"] if len(diff) > 1 else 0
             if top["score"] >= top["lock_threshold"] and top["score"] - second >= 1 \
                     and self.locked != top["name"]:
                 self.locked = top["name"]
-                self.timeline.add("lock", f"LOCKED · {top['name']}", ts, detail=top["code"])
+                self.timeline.add("lock", f"VERROUILLÉ · {top['name']}", ts, detail=top["code"])
 
         alerts = []
         for rule in self.alert_rules:

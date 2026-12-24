@@ -14,7 +14,7 @@ Indice analyse des **sources texte et audio** pour mener une investigation : il 
 Trois domaines (packs de connaissances) : **cybersécurité (CTI)**, **justice / Journalisme**, **santé / biomédical / pharmacovigilance**.
 
 ## Fonctions clés
-- **INTERCEPT** — écoute micro en direct (FR/EN auto, transcription faster-whisper, VAD énergétique), flags et flèches en temps réel, modal d'alerte.
+- **TRANSCRIPTION** — transcription d'un entretien au micro, en direct (FR/EN auto, faster-whisper, VAD énergétique), flags et flèches en temps réel, modal d'alerte. Sans micro, l'écran rejoue un scénario de démonstration, signalé comme tel.
 - **ANALYSE** — dépôt de fichiers (PDF / DOCX / images OCR / audio) → extraction → corrélation → rapport.
 - **DOSSIER** — monte un dossier autour d'un sujet : **recherche web** (opt-in) → résultats **cochables** → téléchargement dans le dossier → **juxtaposition avant/maintenant** datée et sourcée → **export Markdown / PDF**.
 - **Rapport** — ce qui ressort, qui est lié à qui, chronologie, flags, passages-clés **sourcés**.
@@ -48,7 +48,7 @@ Toute **entité détectée** (personne, organisation, lieu, montant, GPS, IBAN, 
 | `dossier_export.py` | export d'un dossier en Markdown / PDF |
 | `db.py` | persistance SQLite (sessions, réglages) |
 | `auth.py` | gate par token (démo-grade — à remplacer en production) |
-| `static/index.html` | interface : INTERCEPT · ANALYSE · RAPPORT · DOSSIER · ARCHIVE · CONFIG |
+| `static/index.html` | interface : TRANSCRIPTION · ANALYSE · RAPPORT · DOSSIER · ARCHIVES · RÉGLAGES |
 | `profiles/*.json` | packs de connaissances par domaine |
 
 ## Structure du projet
@@ -62,7 +62,6 @@ Indice/
 │   ├── profiles/        # packs : domaines (cybersécurité / investigation / santé) + lexique temporel (temporal/)
 │   └── config.json      # auth, pipeline, réglages par défaut
 ├── pyproject.toml       # métadonnées + dépendances (installable)
-├── requirements.txt
 ├── LICENSE · NOTICE
 └── README.md
 ```
@@ -87,6 +86,12 @@ INDICE_WEB=1 EXA_API_KEY=... indice serve
 # ou TAVILY_API_KEY=...
 ```
 Les **modèles** (Whisper, OCR RapidOCR, spaCy) ne sont **pas inclus** dans le dépôt : ils sont téléchargés / servis côté serveur. Le code reste utilisable tel quel.
+
+## Données et usage responsable
+- **Local par défaut** : fichiers, dossiers, transcriptions et rapports restent dans le dossier de travail (`indice.db`, `dossiers/`, `uploads/`), **en clair**. Protégez ce dossier (chiffrement du disque, accès limité).
+- **Ce qui sort** : rien, sauf si vous activez la recherche web (`INDICE_WEB=1`) : la requête part alors chez Exa ou Tavily, et les pages choisies sont téléchargées. Au premier usage, les modèles Whisper sont téléchargés depuis Hugging Face.
+- **Tout effacer** : supprimez sources, dossiers et sessions depuis l'interface, ou supprimez `indice.db`, `dossiers/` et `uploads/`. Un fichier envoyé pour une transcription est effacé dès la fin de celle-ci.
+- **Consentement** : avant d'enregistrer ou de transcrire la voix d'une personne, informez-la et obtenez son accord. Indice sert à des entretiens consentis et à des usages légitimes ; il ne rend aucun verdict.
 
 ## Auteur & licence
 Développé par **The Day Info**. Open source sous licence **Apache-2.0** (voir [`LICENSE`](https://github.com/armelyara/Indice/blob/main/LICENSE) et [`NOTICE`](https://github.com/armelyara/Indice/blob/main/NOTICE)) — libre de télécharger, utiliser, modifier et redistribuer, avec clause de brevet.

@@ -1,9 +1,8 @@
 """
 db.py — SQLite persistence for Indice Voice Analyzer.
 
-Stores analysis sessions (archive + per-session report), target dossiers, and the live
-settings. Only settings are seeded; sessions and targets start empty and fill as real
-analyses run.
+Stores analysis sessions (archive + per-session report) and the live settings. Only
+settings are seeded; sessions start empty and fill as real analyses run.
 """
 
 from __future__ import annotations
@@ -33,11 +32,10 @@ def init_db(config: Dict[str, Any]) -> None:
                 id TEXT PRIMARY KEY, subject TEXT, channel TEXT, date TEXT,
                 dur TEXT, status TEXT, status_color TEXT, created_at REAL, report_json TEXT
             );
-            CREATE TABLE IF NOT EXISTS targets (code TEXT PRIMARY KEY, data_json TEXT);
             CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), data_json TEXT);
             """
         )
-        # Settings are the only seeded row. Sessions/targets start EMPTY and fill as
+        # Settings are the only seeded row. Sessions start EMPTY and fill as
         # real analyses run -- no demo content.
         if conn.execute("SELECT COUNT(*) AS n FROM settings").fetchone()["n"] == 0:
             conn.execute("INSERT OR REPLACE INTO settings VALUES (1, ?)",
@@ -79,19 +77,13 @@ def create_session(session: Dict[str, Any]) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO sessions VALUES (?,?,?,?,?,?,?,?,?)",
             (
-                session["id"], session.get("subject", "UNASSIGNED"),
-                session.get("channel", "VOICE · LIVE"), session.get("date", ""),
-                session.get("dur", "—"), session.get("status", "REVIEW"),
+                session["id"], session.get("subject", "NON ATTRIBUÉ"),
+                session.get("channel", "VOIX · DIRECT"), session.get("date", ""),
+                session.get("dur", "—"), session.get("status", "À REVOIR"),
                 session.get("statusColor", "#d8b24a"), time.time(),
                 json.dumps(session.get("report", {})),
             ),
         )
-
-
-def get_target(code: str) -> Optional[Dict[str, Any]]:
-    with _LOCK, _connect() as conn:
-        r = conn.execute("SELECT data_json FROM targets WHERE code = ?", (code,)).fetchone()
-    return json.loads(r["data_json"]) if r else None
 
 
 def get_settings() -> Dict[str, Any]:

@@ -66,13 +66,13 @@ def load_domains(domain_ids):
 
 DOMAIN_CATALOG = [
     {"id": "justice", "name": "Justice / e-Discovery",
-     "desc": "Pieces, correspondances, depositions."},
-    {"id": "osint", "name": "Reseaux sociaux (OSINT)",
-     "desc": "Comptes, pseudonymes, lieux, resolution d'alias."},
-    {"id": "cti", "name": "Cybersecurite (CTI)",
+     "desc": "Pièces, correspondances, dépositions."},
+    {"id": "osint", "name": "Réseaux sociaux (OSINT)",
+     "desc": "Comptes, pseudonymes, lieux, résolution d'alias."},
+    {"id": "cti", "name": "Cybersécurité (CTI)",
      "desc": "Acteurs, IOC, infrastructures, campagnes."},
-    {"id": "pharma", "name": "Biomedical / Pharmacovigilance",
-     "desc": "Substances, effets indesirables, signaux."},
+    {"id": "pharma", "name": "Biomédical / Pharmacovigilance",
+     "desc": "Substances, effets indésirables, signaux."},
 ]
 
 

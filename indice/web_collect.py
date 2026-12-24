@@ -26,6 +26,7 @@ from typing import Any, Dict, List
 from urllib.parse import urlparse
 
 _TIMEOUT = 20
+_MAX_PAGE_BYTES = 5 * 1024 * 1024  # cap on a downloaded page
 
 
 class WebCollectError(RuntimeError):
@@ -135,14 +136,32 @@ def _is_public_host(host: str) -> bool:
     return True
 
 
-def fetch_text(url: str) -> str:
-    """Download a page and return a rough text extraction (deterministic, no LLM)."""
+def _check_public_url(url: str) -> None:
+    """Raise unless the URL is http(s) and points to a public host."""
     p = urlparse(url or "")
     if p.scheme not in ("http", "https"):
         raise WebCollectError("URL non supportee (http/https uniquement).")
     if not _is_public_host(p.hostname or ""):
         raise WebCollectError("Hote interne/prive bloque.")
+
+
+class _PublicRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Re-check every redirect target, so a public page cannot bounce to a private host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _check_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_PublicRedirectHandler)
+
+
+def fetch_text(url: str) -> str:
+    """Download a page and return a rough text extraction (deterministic, no LLM)."""
+    _check_public_url(url)
     req = urllib.request.Request(url, headers={"User-Agent": "Indice/0.3"})
-    with urllib.request.urlopen(req, timeout=_TIMEOUT) as r:
-        raw = r.read().decode("utf-8", "ignore")
-    return _strip_html(raw)
+    with _OPENER.open(req, timeout=_TIMEOUT) as r:
+        data = r.read(_MAX_PAGE_BYTES + 1)
+    if len(data) > _MAX_PAGE_BYTES:
+        raise WebCollectError("Page trop volumineuse (max %d Mo)." % (_MAX_PAGE_BYTES // (1024 * 1024)))
+    return _strip_html(data.decode("utf-8", "ignore"))

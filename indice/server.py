@@ -15,10 +15,10 @@ GET  /api/me                     -> operator + settings            (auth)
 GET  /api/domains                -> selectable investigation domains
 GET  /api/sessions[?query=]      -> archive list                   (auth)
 GET  /api/sessions/{id}          -> session report                 (auth)
-GET  /api/targets/{code}         -> target dossier                 (auth)
 GET  /api/settings | PUT         -> settings                       (auth)
 POST /api/analyze                -> upload + transcribe + analyze    (auth)
-WS   /ws/intercept?token=&domains=justice,cti -> live canonical stream
+POST /api/upload                 -> store a file for one TRANSCRIPTION stream (auth)
+WS   /ws/intercept?token=&domains=justice,cti -> live canonical stream (TRANSCRIPTION screen)
 
 Simulation mode is the default: with only fastapi + uvicorn installed the whole app
 runs, replaying the scripted stream. Set USE_MIC=1 for live microphone capture
@@ -38,6 +38,7 @@ import tempfile
 import uuid
 import time
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 
 from fastapi import (Depends, FastAPI, File, Header, HTTPException, Query,
                      UploadFile, WebSocket, WebSocketDisconnect)
@@ -178,14 +179,6 @@ async def session_delete(session_id: str, _: str = Depends(require_auth)):
     if not db.delete_session(session_id):
         raise HTTPException(status_code=404, detail="Session not found")
     return {"deleted": session_id}
-
-
-@app.get("/api/targets/{code}")
-async def target(code: str, _: str = Depends(require_auth)):
-    t = db.get_target(code.upper())
-    if not t:
-        raise HTTPException(status_code=404, detail="Target not found")
-    return t
 
 
 @app.get("/api/settings")
@@ -420,10 +413,17 @@ async def dossier_export_ep(dossier_id: str, format: str = Query("md"),
         except Exception as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
         return Response(content=data, media_type="application/pdf",
-                        headers={"Content-Disposition": 'attachment; filename="%s.pdf"' % name})
+                        headers={"Content-Disposition": _attachment(name + ".pdf")})
     md = dossier_export.to_markdown(d, analysis)
     return Response(content=md, media_type="text/markdown; charset=utf-8",
-                    headers={"Content-Disposition": 'attachment; filename="%s.md"' % name})
+                    headers={"Content-Disposition": _attachment(name + ".md")})
+
+
+def _attachment(filename: str) -> str:
+    """Content-Disposition safe for any dossier name: an ASCII fallback plus the
+    UTF-8 name (RFC 6266), so accents, curly quotes or emoji cannot break the header."""
+    ascii_name = re.sub(r'[^A-Za-z0-9._-]', "_", filename)
+    return "attachment; filename=\"%s\"; filename*=UTF-8''%s" % (ascii_name, quote(filename, safe=""))
 
 
 @app.post("/api/dossier/{dossier_id}/collect")
@@ -507,21 +507,28 @@ def _canonical_report(engine: CorrelationEngine, alerts: List[Dict[str, Any]],
 
 
 async def _source_stream(source):
-    """Stream an uploaded file through INTERCEPT: text transcripts line-by-line, or
-    audio transcribed on the fly via faster-whisper."""
+    """Stream an uploaded file through TRANSCRIPTION: text transcripts line-by-line, or
+    audio transcribed on the fly via faster-whisper. The upload is only stream input:
+    it is deleted once the stream ends (the session keeps the report, not the file)."""
     path = os.path.join(UPLOAD_DIR, os.path.basename(source or ""))
     if not source or not os.path.isfile(path):
         return
-    if doc_ingest.is_text_like(path):
-        lines = doc_ingest.to_lines(doc_ingest.extract_text(path))
-        interval = min(CONFIG.get("pipeline", {}).get("simulation_interval_seconds", 1.1), 0.5)
-        for i, line in enumerate(lines):
-            await asyncio.sleep(interval)
-            yield {"ts": "L%d" % (i + 1), "text": line}
-    else:
-        transcriber = AudioStreamTranscriber(CONFIG, use_microphone=False)
-        async for seg in transcriber.transcribe_file(path):
-            yield seg
+    try:
+        if doc_ingest.is_text_like(path):
+            lines = doc_ingest.to_lines(doc_ingest.extract_text(path))
+            interval = min(CONFIG.get("pipeline", {}).get("simulation_interval_seconds", 1.1), 0.5)
+            for i, line in enumerate(lines):
+                await asyncio.sleep(interval)
+                yield {"ts": "L%d" % (i + 1), "text": line}
+        else:
+            transcriber = AudioStreamTranscriber(CONFIG, use_microphone=False)
+            async for seg in transcriber.transcribe_file(path):
+                yield seg
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
 
 
 async def _sim_stream(domain_ids):
@@ -608,15 +615,15 @@ def _persist_session(engine: CorrelationEngine, report: Dict[str, Any],
                      channel: str, dur: str) -> str:
     locked = engine.locked
     ents = list(engine.entities.keys())
-    subject = locked or (ents[0] if ents else "UNASSIGNED")
+    subject = locked or (ents[0] if ents else "NON ATTRIBUÉ")
     session_id = f"CH07-{int(time.time()) % 10000:04d}"
     db.create_session({
         "id": session_id,
         "subject": subject,
         "channel": channel,
-        "date": time.strftime("%d %b %y").upper(),
+        "date": time.strftime("%d/%m/%y"),
         "dur": dur,
-        "status": "LOCKED" if locked else "REVIEW",
+        "status": "VERROUILLÉ" if locked else "À REVOIR",
         "statusColor": "#38ef7d" if locked else "#d8b24a",
         "report": report,
     })
@@ -626,7 +633,8 @@ def _persist_session(engine: CorrelationEngine, report: Dict[str, Any],
 # ------------------------------- analyze ----------------------------------- #
 @app.post("/api/upload")
 async def upload(file: UploadFile = File(...), _: str = Depends(require_auth)):
-    """Store an uploaded source (voice note / recording / transcript) for INTERCEPT."""
+    """Store an uploaded source (voice note / recording / transcript) for one
+    TRANSCRIPTION stream (/ws/intercept?source=). The file is deleted when that stream ends."""
     ext = os.path.splitext(file.filename or "")[1].lower()
     name = uuid.uuid4().hex + ext
     try:
@@ -690,7 +698,7 @@ async def analyze(file: UploadFile = File(...),
             pass
 
     report = _canonical_report(engine, alerts, duration="—")
-    session_id = _persist_session(engine, report, channel="FILE · UPLOAD", dur="—")
+    session_id = _persist_session(engine, report, channel="FICHIER", dur="—")
     return {"session_id": session_id, "report": report, "lines": report["lines"],
             "filename": file.filename, "error": error, "note": note}
 
@@ -714,10 +722,16 @@ async def websocket_intercept(websocket: WebSocket,
     alerts: List[Dict[str, Any]] = []
     if use_mic:
         stream_gen = AudioStreamTranscriber(CONFIG, use_microphone=True).stream_transcriptions()
+        channel = "VOIX · DIRECT"
     elif source:
         stream_gen = _source_stream(source)
+        channel = "FICHIER"
     else:
+        # No microphone and no file: the domain's scripted demo scenario is replayed.
+        # Tell the UI so it labels the stream, and archive it as a demo, not real data.
         stream_gen = _sim_stream(ids)
+        channel = "DÉMONSTRATION"
+        await websocket.send_json({"type": "demo"})
 
     try:
         async for utt in stream_gen:
@@ -728,7 +742,7 @@ async def websocket_intercept(websocket: WebSocket,
             await websocket.send_json(payload)
 
         report = _canonical_report(engine, alerts, duration="00:59")
-        session_id = _persist_session(engine, report, channel="VOICE · LIVE", dur="00:59")
+        session_id = _persist_session(engine, report, channel=channel, dur="00:59")
         await websocket.send_json({"type": "complete", "session_id": session_id,
                                    "report": report})
     except WebSocketDisconnect:

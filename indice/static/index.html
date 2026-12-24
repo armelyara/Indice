@@ -315,12 +315,12 @@
       { cmd: "link <entité>", desc: "relations d'une entité" }, { cmd: "find <mot>", desc: "recherche plein-texte" },
       { cmd: "help · clear", desc: "guide · effacer" },
     ];
-    const NAV = [["intercept", "INTERCEPT"], ["analyze", "ANALYSE"], ["report", "REPORT"], ["dossier", "DOSSIER"], ["archive", "ARCHIVE"], ["config", "CONFIG"]];
+    const NAV = [["intercept", "TRANSCRIPTION"], ["analyze", "ANALYSE"], ["report", "RAPPORT"], ["dossier", "DOSSIER"], ["archive", "ARCHIVES"], ["config", "RÉGLAGES"]];
 
     const S = {
       screen: "intercept", token: localStorage.getItem("indice_tok") || null, opId: "ANALYSTE", needLogin: false, loginErr: "", docView: null, clock: "--:--:-- UTC",
       domain: "justice", domainsOpen: false, subject: "", interceptSource: "", micMode: false,
-      started: false, done: false, streaming: false,
+      started: false, done: false, streaming: false, demo: false,
       lines: [], frames: [], detectedOrder: [], rows: emptyRows(), cellOf: {}, hotCanon: null,
       summary: { locked: null, leading: null, entities: [] }, relationships: [], hypotheses: [], timeline: [], flags: [], locations: [],
       flagQueue: [], busyFlags: false,
@@ -459,7 +459,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <span id="clock" style="font-size:11px;color:var(--fit-text-muted);letter-spacing:.1em">${esc(S.clock)}</span>
-        <input id="subject-in" value="${esc(S.subject)}" oninput="indice.setSubject(this.value)" onkeydown="indice.subjectKey(event)" placeholder="⌖ Sujet / sélecteurs…" title="Qui / quoi tu suis (séparés par des virgules). Entrée pour (re)lancer." style="background:var(--fit-surface-3);border:1px solid var(--fit-border-strong);color:var(--fit-green);font-size:10px;letter-spacing:.06em;padding:6px 10px;outline:none;width:190px"/>
+        <input id="subject-in" value="${esc(S.subject)}" oninput="indice.setSubject(this.value)" onkeydown="indice.subjectKey(event)" placeholder="⌖ Sujet / sélecteurs…" title="Qui ou quoi vous suivez (séparés par des virgules). Entrée pour (re)lancer." style="background:var(--fit-surface-3);border:1px solid var(--fit-border-strong);color:var(--fit-green);font-size:10px;letter-spacing:.06em;padding:6px 10px;outline:none;width:190px"/>
         <div style="position:relative">
           <button onclick="indice.toggleDomains()" style="font-size:10px;letter-spacing:.12em;color:${S.domainsOpen ? "var(--fit-ink-on-green)" : "var(--fit-sage)"};background:${S.domainsOpen ? "var(--fit-green)" : "transparent"};border:1px solid var(--fit-green-dim);padding:6px 10px">⌗ MODE : ${esc(dl)} ▾</button>
           ${S.domainsOpen ? domainMenu() : ""}
@@ -518,7 +518,7 @@
     <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:0;flex:1;min-height:0">
       <div style="padding-right:28px;border-right:1px solid var(--fit-border);display:flex;flex-direction:column;gap:11px;min-height:0">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:11px;letter-spacing:.2em;color:var(--fit-sage)">TRANSCRIPTION EN DIRECT</span>
+          <span id="live-title" style="font-size:11px;letter-spacing:.2em;color:var(--fit-sage)">TRANSCRIPTION EN DIRECT</span>
           <span id="lc" style="font-size:10px;color:var(--fit-text-faint)"></span>
         </div>
         <div id="transcript" style="display:flex;flex-direction:column;gap:11px;flex:1;min-height:0;overflow-y:auto"></div>
@@ -526,22 +526,28 @@
       </div>
       <div style="padding-left:24px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;min-height:0">
         ${win("Matrice de corrélation", matrix)}
-        ${win("Summary", summary)}
+        ${win("Synthèse", summary)}
         ${win("Analyseur", analyzer)}
       </div>
     </div></div>`;
     }
-    function interceptMount() { renderMatrix(); renderSummary(); renderAnalyzer(); renderTranscript(); renderFluxCta(); }
-    function maybeAutostart() { if (!S.started && !S.done) startFlux(); }
+    function interceptMount() { renderLiveTitle(); renderMatrix(); renderSummary(); renderAnalyzer(); renderTranscript(); renderFluxCta(); }
+    // The server replays a scripted scenario when there is no microphone and no file:
+    // say so plainly, so nobody takes the demo stream for real data.
+    function renderLiveTitle() {
+      const el = $("live-title"); if (!el) return;
+      el.textContent = S.demo ? "DÉMONSTRATION · SCÉNARIO FICTIF, PAS DE VRAIES DONNÉES" : "TRANSCRIPTION EN DIRECT";
+      el.style.color = S.demo ? "#d8b24a" : "var(--fit-sage)";
+    }
     function renderFluxCta() {
       const el = $("flux-cta"); if (!el) return;
       if (!S.started) el.innerHTML = `<div style="margin:24px auto;text-align:center">
     <div style="font-size:10px;letter-spacing:.28em;color:var(--fit-sage);margin-bottom:14px">ÉCOUTE D'UNE CONVERSATION EN DIRECT</div>
     <button class="primary" onclick="indice.listen()">▶ ÉCOUTER (micro)</button>
     ${S.micError ? `<div style="font-size:11px;color:#d8b24a;margin-top:12px;max-width:430px;margin-left:auto;margin-right:auto;line-height:1.5">${esc(S.micError)}</div>` : ""}
-    <div id="int-up" style="font-size:11px;color:var(--fit-text-muted);margin-top:12px;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.5">L'analyse démarre automatiquement dès l'écoute. Pour un fichier / enregistrement, utilise <b style="color:var(--fit-sage)">ANALYSE</b>.</div></div>`;
+    <div id="int-up" style="font-size:11px;color:var(--fit-text-muted);margin-top:12px;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.5">L'analyse démarre automatiquement dès l'écoute. Pour un fichier / enregistrement, utilisez <b style="color:var(--fit-sage)">ANALYSE</b>.</div></div>`;
       else if (S.streaming) el.innerHTML = `<div style="text-align:center;margin:18px auto"><div style="color:var(--fit-sage);font-size:15px;margin-bottom:12px">▌<span style="animation:fit-blink 1s infinite"> écoute…</span></div><button class="actbtn" onclick="indice.stopFlux()">■ ARRÊTER L'ÉCOUTE</button></div>`;
-      else el.innerHTML = `<div style="text-align:center;margin:18px auto"><button class="primary" onclick="indice.listen()">\u25b6 \u00c9COUTER (micro)</button><div style="font-size:11px;color:var(--fit-text-faint);margin-top:10px">\u00c9coute arr\u00eat\u00e9e \u2014 relance pour une nouvelle session, ou va dans REPORT.</div></div>`;
+      else el.innerHTML = `<div style="text-align:center;margin:18px auto"><button class="primary" onclick="indice.listen()">\u25b6 \u00c9COUTER (micro)</button><div style="font-size:11px;color:var(--fit-text-faint);margin-top:10px">\u00c9coute arr\u00eat\u00e9e \u2014 relancez pour une nouvelle session, ou allez dans RAPPORT.</div></div>`;
     }
     function renderTranscript() {
       const el = $("transcript"); if (!el) return;
@@ -584,8 +590,8 @@
     function renderAnalyzer() {
       const el = $("analyzer"); if (!el) return;
       const col = S.done ? "var(--fit-green)" : S.started ? "var(--fit-scanning)" : "var(--fit-text-muted)";
-      const lab = S.done ? "INTERCEPT COMPLETE" : S.started ? "STREAM ACTIVE" : "IDLE";
-      const right = S.done ? `<button class="actbtn" onclick="indice.go('report')">REPORT →</button>` : S.streaming ? `<span style="display:inline-flex;align-items:center;gap:10px"><span style="font-size:10px;color:var(--fit-scanning);animation:fit-pulse 1.4s infinite">● REC</span><button class="actbtn" onclick="indice.stopFlux()">■ STOP</button></span>` : "";
+      const lab = S.done ? "TRANSCRIPTION TERMINÉE" : S.started ? "FLUX ACTIF" : "EN ATTENTE";
+      const right = S.done ? `<button class="actbtn" onclick="indice.go('report')">RAPPORT →</button>` : S.streaming ? `<span style="display:inline-flex;align-items:center;gap:10px"><span style="font-size:10px;color:var(--fit-scanning);animation:fit-pulse 1.4s infinite">● ENR</span><button class="actbtn" onclick="indice.stopFlux()">■ ARRÊTER</button></span>` : "";
       const row1 = `<div style="display:flex;justify-content:space-between;align-items:center"><span style="display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;color:${col}"><span style="width:8px;height:8px;border-radius:50%;background:${col}"></span>${lab}</span>${right}</div>`;
       const row2 = S.done ? `<button class="actbtn" style="align-self:flex-start" onclick="indice.listen()">↻ RELANCER L\'ÉCOUTE</button>` : "";
       el.innerHTML = row1 + row2;
@@ -617,10 +623,10 @@
 
     /* ---- REPORT ---- */
     function viewReport() {
-      const acts = [["Chronologie", "chrono"], ["Graphe", "graphe"], ["Flags", "flags"], ["Croiser", "cross"], [S.filterEnt ? "Retirer le filtre" : "Filtrer par entité", "filter"]]
+      const acts = [["Chronologie", "chrono"], ["Graphe", "graphe"], ["Anomalies", "flags"], ["Croiser", "cross"], [S.filterEnt ? "Retirer le filtre" : "Filtrer par entité", "filter"]]
         .map(([l, a]) => `<button class="actbtn" onclick="indice.action('${a}')">${esc(l)}</button>`).join("");
       const filterBar = S.filterEnt ? `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:8px 10px;border:1px solid var(--fit-green-dim);background:rgba(56,239,125,.07);font-size:11px"><span style="color:var(--fit-green)">FILTRE : ${esc(S.filterEnt)}</span><button class="actbtn" style="margin-left:auto;padding:3px 8px" onclick="indice.action('filter')">✕ RETIRER</button></div>` : "";
-      const wsLines = S.lines.length ? (filterBar + S.lines.map(lineHtml).join("")) : `<div style="color:var(--fit-text-faint);font-size:12px">Aucun flux analysé. Lancez un INTERCEPT.</div>`;
+      const wsLines = S.lines.length ? (filterBar + S.lines.map(lineHtml).join("")) : `<div style="color:var(--fit-text-faint);font-size:12px">Aucun flux analysé. Lancez une TRANSCRIPTION.</div>`;
       const results = S.results.map(r => `<div style="border:1px solid var(--fit-border);border-left:2px solid var(--fit-green);background:var(--fit-surface-2);padding:10px 12px;animation:fit-flash .6s ease">
       <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:var(--fit-green);font-weight:700">${esc(r.title)}</span><button onclick="indice.dropResult(${r.id})" style="background:none;border:none;color:var(--fit-text-faint)">✕</button></div>
       <div style="font-size:12px;color:var(--fit-text-dim);margin:6px 0 8px;line-height:1.5">${esc(r.body)}</div>
@@ -693,7 +699,7 @@
       const body = S.searchBusy ? `<div style="padding:16px;color:var(--fit-sage);font-size:12px">Recherche en cours\u2026</div>`
         : S.searchError ? `<div style="padding:16px;color:#e5534b;font-size:12px">${esc(S.searchError)}</div>`
           : S.searchResults.length ? `${rows}<div style="padding:12px 14px;display:flex;justify-content:flex-end"><button class="actbtn" onclick="indice.collectChecked()">\u2193 T\u00c9L\u00c9CHARGER / ENREGISTRER (${checked.size})</button></div>`
-            : `<div style="padding:16px;color:var(--fit-text-faint);font-size:12px">Saisis une requ\u00eate (ex. \u00ab manifestations \u00bb) puis lance la recherche.</div>`;
+            : `<div style="padding:16px;color:var(--fit-text-faint);font-size:12px">Saisissez une requ\u00eate (ex. \u00ab manifestations \u00bb) puis lancez la recherche.</div>`;
       return `<div class="win" style="max-width:900px;margin-bottom:18px"><div class="hd"><span>RECHERCHE DE SOURCES</span><span class="wc"></span></div><div class="rule"></div>
     <div style="padding:14px 16px;display:flex;gap:10px;align-items:center"><input id="dossier-q" value="${esc(S.searchQ)}" oninput="indice.setSearchQ(this.value)" onkeydown="if(event.key==='Enter')indice.dossierSearch()" placeholder="Requ\u00eate sur \u00ab ${esc(d.name)} \u00bb\u2026" style="flex:1;background:var(--fit-surface-3);border:1px solid var(--fit-border);color:var(--fit-green);font-size:12px;padding:9px 12px;outline:none"/><button class="actbtn" onclick="indice.dossierSearch()">RECHERCHER</button></div>
     ${body}</div>`;
@@ -1030,7 +1036,7 @@
       if (S.graphView) return viewGraph(d);
       const srcs = (d.sources || []);
       const list = srcs.length ? srcs.map(x => `<div style="display:grid;grid-template-columns:90px 1fr 100px 150px 28px;padding:11px 16px;border-bottom:1px solid var(--fit-grid-line);font-size:12px;align-items:center"><span style="color:var(--fit-sage)">${esc(x.type || "src")}</span><span style="color:var(--fit-green)">${esc(x.title || x.url || x.id)}</span><span style="color:var(--fit-text-muted)">${esc(x.published_date || "")}</span><select onchange="indice.setOrientation('${x.id}', this.value)" style="background:var(--fit-surface-3);border:1px solid var(--fit-border);color:var(--fit-text-muted);font-size:10px;padding:3px 4px;max-width:150px">${["unknown", "media", "pro-gov", "pro-opp", "intl-ngo", "source"].map(o => `<option value="${o}" ${((x.orientation || "unknown") === o) ? "selected" : ""}>${esc(orientInfo(o).l)}</option>`).join("")}</select><button onclick="indice.deleteSource('${x.id}')" title="Supprimer cette source" style="background:transparent;border:none;color:var(--fit-text-faint);font-size:14px;cursor:pointer">×</button></div>`).join("")
-        : `<div style="padding:16px;color:var(--fit-text-faint);font-size:12px">Aucune source versée. Lance une recherche, coche les sources pertinentes, puis « Télécharger ».</div>`;
+        : `<div style="padding:16px;color:var(--fit-text-faint);font-size:12px">Aucune source versée. Lancez une recherche, cochez les sources pertinentes, puis « Télécharger ».</div>`;
       return `<div style="padding:26px 34px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:18px"><button class="actbtn" onclick="indice.closeDossier()">← DOSSIERS</button><div style="font-size:22px;letter-spacing:.1em">DOSSIER · ${esc(d.name)}</div><span style="color:var(--fit-text-faint);font-size:11px">${esc(d.id)}</span><button class="actbtn" onclick="indice.deleteDossier()" title="Supprimer ce dossier et ses sources" style="margin-left:auto;color:var(--fit-text-faint)">SUPPRIMER LE DOSSIER</button></div>
     <div class="win" style="max-width:900px;margin-bottom:18px"><div class="hd"><span>AJOUTER DES FICHIERS AU DOSSIER</span><span class="wc"></span></div><div class="rule"></div><div style="padding:14px 16px"><input type="file" multiple accept=".pdf,.docx,.txt,.md,.csv,audio/*,image/*" onchange="indice.uploadToDossier(this.files)" style="color:var(--fit-text-muted);font-size:12px"/><div style="font-size:11px;color:var(--fit-text-faint);margin-top:8px">PDF · DOCX · TXT · images (OCR) · audio — extrait/transcrit et versé dans le dossier, hors-ligne.</div><div style="margin-top:8px;font-size:12px;color:var(--fit-sage)">${esc(S.dossierUploadMsg || "")}</div></div></div>
     ${searchWin(d)}
@@ -1053,7 +1059,7 @@
     <div style="font-size:14px;margin-bottom:6px">Déposer un enregistrement, une note vocale ou un texte</div>
     <div style="font-size:11px;color:var(--fit-text-muted);margin-bottom:16px">PDF · DOCX · TXT · WAV · MP3 · M4A · OGG</div>
     <input type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.txt,.md,.csv,.pdf,.docx" onchange="indice.upload(this.files[0])" style="color:var(--fit-text-muted);font-size:12px"/>
-    <div id="analyze-status" style="margin-top:16px;font-size:12px;color:var(--fit-text-muted)"></div></div></div><div style="font-size:11px;color:var(--fit-text-faint);margin-top:14px;line-height:1.7;text-align:center">Le résultat se trouve dans <b style="color:var(--fit-sage)">REPORT</b></div></div>`;
+    <div id="analyze-status" style="margin-top:16px;font-size:12px;color:var(--fit-text-muted)"></div></div></div><div style="font-size:11px;color:var(--fit-text-faint);margin-top:14px;line-height:1.7;text-align:center">Le résultat se trouve dans <b style="color:var(--fit-sage)">RAPPORT</b></div></div>`;
     }
     function viewConfig() {
       const tog = (k, label, hint) => {
@@ -1062,7 +1068,7 @@
     <button onclick="indice.toggleSetting('${k}')" style="width:40px;height:20px;border:1px solid ${on ? "var(--fit-green)" : "#2c3233"};background:${on ? "rgba(56,239,125,.15)" : "#0b0d0d"};position:relative;padding:0"><span style="position:absolute;top:1px;left:${on ? "21px" : "1px"};width:16px;height:16px;background:${on ? "var(--fit-green)" : "#4e5856"};transition:left .15s"></span></button></div>`;
       };
       return `<div style="padding:26px 34px;max-width:680px"><div style="font-size:22px;letter-spacing:.1em;margin-bottom:20px">CONFIGURATION DU MOTEUR</div>
-    ${win("Moteur", tog("vad", "Silero VAD", "Gating voix (mode micro)") + tog("autolock", "Verrou automatique", "Verrouiller à la corrélation"))}</div>`;
+    ${win("Moteur", tog("vad", "Silero VAD", "Filtrage de la voix (mode micro)") + tog("autolock", "Verrou automatique", "Verrouiller à la corrélation"))}</div>`;
     }
 
     /* terminal */
@@ -1095,20 +1101,33 @@
       <div style="padding:18px">
         <div style="font-size:15px;color:var(--fit-alert);font-weight:700;letter-spacing:.06em;margin-bottom:10px">${esc(a.name || "ALERTE")}${a.value ? ' · ' + esc(a.value) : ''}</div>
         <div style="font-size:13px;color:var(--fit-text-dim);line-height:1.5;margin-bottom:18px">${esc(a.message || "")}${subj ? ' Corrélé au sujet <span style="color:var(--fit-green)">' + esc(subj) + '</span>.' : ''}</div>
-        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="actbtn" onclick="indice.closeAlert()">FERMER</button><button class="primary" onclick="indice.escalate()">ESCALADER → REPORT</button></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="actbtn" onclick="indice.closeAlert()">FERMER</button><button class="primary" onclick="indice.escalate()">ESCALADER → RAPPORT</button></div>
       </div></div></div>`;
     }
     function showAlert(a) { S.alert = a; const m = $("modal-root"); if (m) m.innerHTML = alertModal(a); }
+    // Shown once, before the first microphone recording: recording someone needs their consent.
+    function consentModal() {
+      return `<div onclick="indice.closeAlert()" style="position:fixed;inset:0;z-index:98;background:rgba(2,8,5,.6);display:flex;align-items:center;justify-content:center">
+    <div onclick="event.stopPropagation()" style="width:440px;border:1px solid var(--fit-green-dim);background:var(--fit-surface);box-shadow:0 12px 34px rgba(0,0,0,.55)">
+      <div style="background:var(--fit-titlebar);border-bottom:1px solid var(--fit-border);padding:10px 14px;font-size:12px;letter-spacing:.14em;color:var(--fit-text)">AVANT D'ENREGISTRER</div>
+      <div style="padding:18px">
+        <div style="font-size:13px;color:var(--fit-text-dim);line-height:1.6;margin-bottom:18px">Enregistrer ou transcrire la voix d'une personne exige de l'informer et d'obtenir son accord. Indice sert à des entretiens consentis et à des usages légitimes. N'enregistrez jamais une conversation privée à l'insu de ses participants.</div>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="actbtn" onclick="indice.closeAlert()">ANNULER</button><button class="primary" onclick="indice.acceptConsent()">J'AI LEUR ACCORD, ÉCOUTER</button></div>
+      </div></div></div>`;
+    }
+    function hasConsent() { try { return localStorage.getItem("indice_consent") === "1"; } catch (e) { return false; } }
+    function startMic() { S.micMode = true; S.interceptSource = ""; startFlux(); }
 
     /*FLUX / WS */
     function startFlux() {
-      resetFlux(); S.micError = null; S.started = true; S.streaming = true; renderFluxCta(); renderAnalyzer();
+      resetFlux(); S.micError = null; S.started = true; S.streaming = true; renderLiveTitle(); renderFluxCta(); renderAnalyzer();
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
       ws = new WebSocket(`${proto}//${location.host}/ws/intercept?token=${encodeURIComponent(S.token || "")}&domains=${encodeURIComponent(S.domain)}&subject=${encodeURIComponent(S.subject || "")}&source=${encodeURIComponent(S.interceptSource || "")}&mic=${S.micMode ? "1" : "0"}`);
       ws.onopen = () => { S._reauthed = false; };
       ws.onmessage = ev => {
         const m = JSON.parse(ev.data);
         if (m.type === "utterance") onUtterance(m); else if (m.type === "complete") onComplete(m);
+        else if (m.type === "demo") { S.demo = true; renderLiveTitle(); }
         else if (m.type === "error") { S.micError = "Erreur : " + (m.detail || "source illisible") + " — pour l'écoute micro, installer faster-whisper + sounddevice côté serveur."; S.streaming = false; S.started = false; render(); }
       };
       ws.onclose = (ev) => {
@@ -1120,7 +1139,7 @@
     }
     function resetFlux() {
       if (ws) { try { ws.close(); } catch (e) { } ws = null; }
-      S.started = S.done = S.streaming = false; S.lines = []; S.frames = []; S.detectedOrder = []; S.rows = emptyRows(); S.cellOf = {}; S.hotCanon = null;
+      S.started = S.done = S.streaming = S.demo = false; S.lines = []; S.frames = []; S.detectedOrder = []; S.rows = emptyRows(); S.cellOf = {}; S.hotCanon = null;
       S.flagQueue = []; S.busyFlags = false; S.summary = { locked: null, leading: null, entities: [] }; S.relationships = []; S.hypotheses = []; S.timeline = []; S.flags = []; S.locations = [];
       S.alert = null; S.alertedKeys = new Set(); const _m = $("modal-root"); if (_m) _m.innerHTML = "";
     }
@@ -1148,7 +1167,7 @@
     function onComplete(m) {
       S.done = true; S.streaming = false;
       if (m.report) { S.summary = m.report.summary || S.summary; S.relationships = m.report.relationships || S.relationships; S.timeline = m.report.timeline || S.timeline; }
-      if (S.micMode && !S.lines.length) { S.micError = "Aucune parole captée. Vérifie le micro / le loopback audio (ex. BlackHole), et que faster-whisper + sounddevice sont installés côté serveur."; S.done = false; S.started = false; }
+      if (S.micMode && !S.lines.length) { S.micError = "Aucune parole captée. Vérifiez le micro / le loopback audio (ex. BlackHole), et que faster-whisper + sounddevice sont installés côté serveur."; S.done = false; S.started = false; }
       if (S.screen === "intercept") { renderFluxCta(); renderAnalyzer(); }
     }
     function buildMatrix() {
@@ -1238,7 +1257,8 @@
       toggleDomains: () => { S.domainsOpen = !S.domainsOpen; render(); },
       setSubject: (v) => { S.subject = v; },
       subjectKey: (e) => { if (e.key === "Enter" && S.screen === "intercept") startFlux(); },
-      listen: () => { S.micMode = true; S.interceptSource = ""; startFlux(); },
+      listen: () => { if (hasConsent()) { startMic(); return; } const m = $("modal-root"); if (m) m.innerHTML = consentModal(); },
+      acceptConsent: () => { try { localStorage.setItem("indice_consent", "1"); } catch (e) { } const m = $("modal-root"); if (m) m.innerHTML = ""; startMic(); },
       stopFlux: () => { if (ws) { try { ws.close(); } catch (e) { } } S.streaming = false; S.done = true; S.micMode = false; renderFluxCta(); renderAnalyzer(); },
       copyBrief: () => { try { navigator.clipboard.writeText(buildBrief()); } catch (e) { } },
       downloadBrief: () => { const b = new Blob([buildBrief()], { type: "text/plain;charset=utf-8" }); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "indice-rapport.txt"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); },
@@ -1337,7 +1357,7 @@
         if (!r.ok) { if (st) { st.style.color = "#e5534b"; st.textContent = "Échec (" + r.status + ") : " + (j.detail || j.error || "erreur serveur"); } return; }
         if (j.report) { S.summary = j.report.summary; S.relationships = j.report.relationships || []; S.timeline = j.report.timeline || []; S.flags = j.report.alerts || []; S.lines = []; }
         if (j.error) { if (st) { st.style.color = "#e5534b"; st.textContent = "Extraction impossible : " + j.error; } return; }
-        if (st) { st.style.color = (j.lines ? "var(--fit-text-muted)" : "#d8b24a"); st.textContent = (j.lines ? ("Analyse terminée — " + j.lines + " lignes. Voir REPORT.") : (j.note || "Aucune ligne analysée.")); }
+        if (st) { st.style.color = (j.lines ? "var(--fit-text-muted)" : "#d8b24a"); st.textContent = (j.lines ? ("Analyse terminée — " + j.lines + " lignes. Voir RAPPORT.") : (j.note || "Aucune ligne analysée.")); }
       } catch (e) { if (st) st.textContent = "Échec de l'analyse."; }
     }
 
