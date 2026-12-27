@@ -26,6 +26,7 @@ Trois domaines (packs de connaissances) : **cybersécurité (CTI)**, **justice /
 - **Sélecteurs génériques** (sans lexique) : e-mail, téléphone, IP, URL, @pseudo, montants/FCFA, dates, coordonnées GPS, CVE, IBAN.
 - **NER spaCy** : PERSON / ORG / LIEU / DATE / MONEY, même pour des entités jamais listées. Repli propre si le modèle est absent.
 - **Watchlist utilisateur** : le sujet / les sélecteurs saisis pilotent flags, priorité et alertes.
+- **Sujet en toutes lettres** : un nom en deux mots (« Koffi Yao ») reste entier et doit correspondre **en totalité** — accents, casse et espaces multiples indifférents, une adresse qui contient seulement « yao » ne déclenche pas. Les passages sourcés gardent **e-mails, URLs et dates pointées** (`14.04.2025`) intacts.
 - Les packs de domaine (`profiles/*.json`) apportent une connaissance métier **optionnelle**, jamais la condition d'entrée.
 
 ## Flag par type, puis par sujet
