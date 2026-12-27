@@ -73,9 +73,14 @@ Données d'exécution créées dans le dossier courant, non versionnées : `uplo
 pip install indice
 # extras optionnels : audio (micro), OCR, NER
 pip install "indice[audio,ocr,ner]"
+# modèle NER français (sinon les noms non listés comme « Awa Traoré » ne sont pas trouvés)
+python -m spacy download fr_core_news_md
 
 # Interface web
 indice serve --open                 # ouvre http://127.0.0.1:8000
+
+# Fenêtre desktop locale (extra « desktop » : pip install "indice[desktop]")
+indice app
 
 # Ligne de commande, sans interface
 indice analyze mon_dossier/ --subject "nom, mot-clé" --format md --out dossier.md

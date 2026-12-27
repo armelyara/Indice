@@ -11,30 +11,46 @@ Indice surfaces and aligns; the human judges.
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any, Dict, List
 
-_SENT = re.compile(r"[^.!?\n]+[.!?]?")
+
+def _norm(s: str) -> str:
+    """Lowercase, strip accents and collapse whitespace, for tolerant name matching."""
+    s = unicodedata.normalize("NFD", (s or "").lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _split_sentences(text: str) -> List[str]:
+    """Split into sentences. A '.', '!' or '?' ends a sentence only when followed by
+    whitespace or end of text, so emails, URLs and dates (14.04.2025) stay whole."""
+    parts = re.split(r"(?<=[.!?])\s+|\n+", text or "")
+    return [p.strip() for p in parts if p.strip()]
 
 
 def _selectors(dossier: Dict[str, Any], extra: str) -> List[str]:
-    raw = (dossier.get("name", "") or "") + " " + (extra or "")
+    # Selectors are separated by commas, newlines, semicolons or a dash title separator
+    # ("Kouassi - enquete") -- never by plain spaces: a multi-word name ("Koffi Yao")
+    # stays one selector, matched as the whole name (hyphens in "Jean-Pierre" are kept).
+    raw = (dossier.get("name", "") or "") + "\n" + (extra or "")
     out, seen = [], set()
-    for t in re.split(r"[,\s]+", raw):
-        t = t.strip()
-        if len(t) >= 3 and t.lower() not in seen:
-            seen.add(t.lower())
-            out.append(t)
+    for t in re.split(r"[,\n;\u2013\u2014]+", raw):
+        t = re.sub(r"\s+", " ", t).strip()
+        key = _norm(t)
+        if len(t) < 3 or not key or key in seen:
+            continue
+        seen.add(key)
+        out.append(t)
     return out
 
 
 def _passages_for(text: str, selectors: List[str]) -> List[Dict[str, Any]]:
     out = []
-    for m in _SENT.finditer(text or ""):
-        s = m.group().strip()
-        if not s:
-            continue
-        low = s.lower()
-        hit = sorted({sel for sel in selectors if sel.lower() in low})
+    norm_sel = [(sel, _norm(sel)) for sel in selectors]
+    for s in _split_sentences(text):
+        low = _norm(s)
+        hit = sorted({sel for sel, nsel in norm_sel if nsel and nsel in low})
         if hit:
             out.append({"passage": s[:400], "matched": hit})
     return out
@@ -280,9 +296,9 @@ def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
     ref_dates = ref_dates or {}
     res = analyze(dossier, extra_selectors)
     selectors = res.get("selectors", [])
-    sel_ent_low = [x for x in sorted(
-        {(s or "").lower() for s in selectors}
-        | {(e.get("name") or "").lower() for e in res.get("entities", [])}) if x]
+    sel_ent_low = sorted({x for x in (
+        [_norm(s) for s in selectors]
+        + [_norm(e.get("name")) for e in res.get("entities", [])]) if x})
 
     all_sources = dossier.get("sources", [])
     sources = all_sources[:_MAX_CORR_SOURCES]
@@ -306,7 +322,7 @@ def facts_chronology(dossier: Dict[str, Any], ref_dates: Dict[str, str] = None,
             unresolved.append({"source_id": sid, "snippet": u})
 
         for f in facts:
-            low = (f.span or "").lower()
+            low = _norm(f.span)
             entry = {
                 "start": f.start, "end": f.end, "kind": f.kind, "method": f.method,
                 "rule": f.rule, "confidence": f.confidence, "flags": f.flags, "anchor": f.anchor,
