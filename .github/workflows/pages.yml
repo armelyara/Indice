@@ -1,0 +1,52 @@
+# Builds the public Indice demo as a GitHub Pages site.
+# The demo page is the REAL interface (indice/static/index.html) plus one injected
+# <script src="demo.js">. index.html stays the single source -- no committed duplicate,
+# and the demo code (site/demo.js) ships only to the site, never to the pip package.
+name: demo-pages
+
+on:
+  push:
+    tags: ["v*"]          # rebuild the demo on each release tag
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the demo page from the real interface
+        run: |
+          mkdir -p _site
+          python3 - <<'PY'
+          import re, io
+          src = io.open("indice/static/index.html", encoding="utf-8").read()
+          out, n = re.subn(r"(<head[^>]*>)", r'\1\n<script src="demo.js"></script>', src, count=1)
+          assert n == 1, "could not inject demo.js into index.html"
+          io.open("_site/index.html", "w", encoding="utf-8").write(out)
+          PY
+          cp site/demo.js _site/demo.js
+          cp site/CNAME _site/CNAME
+          mkdir -p _site/static
+          cp indice/static/indice_logo.png _site/static/indice_logo.png   # the UI loads /static/indice_logo.png
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
