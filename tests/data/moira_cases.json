@@ -1,0 +1,1501 @@
+{
+ "description": "Moira measurement sets. 'main' was used to build the resolver; 'holdout' was written afterwards and never used to tune it. gold [] = nothing should be dated; {'kind':'ancien'} = vague/old.",
+ "sets": {
+  "main": {
+   "J": "2025-06-10",
+   "cases": [
+    {
+     "cat": "absolu",
+     "text": "Le 14 avril 2025, il a retiré l'argent.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 14/04/2025, il a retiré l'argent.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 1er avril 2025, il a signé le contrat.",
+     "gold": [
+      [
+       "2025-04-01",
+       "2025-04-01"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 14-04-2025, le virement est parti.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 14.04.2025, le virement est parti.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Connexion enregistrée le 2025-04-14 depuis Abidjan.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le mardi 14 avril 2025, réunion au ministère.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "En avril 2025, les travaux ont commencé.",
+     "gold": [
+      [
+       "2025-04-01",
+       "2025-04-30"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 7 août 2024, défilé à Yamoussoukro.",
+     "gold": [
+      [
+       "2024-08-07",
+       "2024-08-07"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 31 décembre 2024 à 23h, il était au maquis.",
+     "gold": [
+      [
+       "2024-12-31",
+       "2024-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 1er janvier 2024, il a quitté Bouaké.",
+     "gold": [
+      [
+       "2024-01-01",
+       "2024-01-01"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 29 février 2024, le compte a été ouvert.",
+     "gold": [
+      [
+       "2024-02-29",
+       "2024-02-29"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 14 Avril 2025 il a appelé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 14/04/25, il a appelé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Le 14 avril, il a appelé son frère.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Le 3 mars, la plainte a été déposée.",
+     "gold": [
+      [
+       "2025-03-03",
+       "2025-03-03"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "En avril, il a déménagé.",
+     "gold": [
+      [
+       "2025-04-01",
+       "2025-04-30"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "En 2019, il travaillait au port.",
+     "gold": [
+      [
+       "2019-01-01",
+       "2019-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Le 03/04, il est passé à la banque.",
+     "gold": [
+      [
+       "2025-04-03",
+       "2025-04-03"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Mi-avril, la marchandise est arrivée.",
+     "gold": [
+      [
+       "2025-04-11",
+       "2025-04-20"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Hier, il est venu au bureau.",
+     "gold": [
+      [
+       "2025-06-09",
+       "2025-06-09"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Avant-hier, on l'a vu à Adjamé.",
+     "gold": [
+      [
+       "2025-06-08",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il y a trois jours, il a appelé.",
+     "gold": [
+      [
+       "2025-06-07",
+       "2025-06-07"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Ça fait deux semaines qu'il est parti.",
+     "gold": [
+      [
+       "2025-05-27",
+       "2025-05-27"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il y a deux mois, il a vendu le terrain.",
+     "gold": [
+      [
+       "2025-04-10",
+       "2025-04-10"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "La semaine dernière, la police a perquisitionné.",
+     "gold": [
+      [
+       "2025-06-02",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Le mois dernier, il a changé de numéro.",
+     "gold": [
+      [
+       "2025-05-01",
+       "2025-05-31"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Mardi dernier, il a payé.",
+     "gold": [
+      [
+       "2025-06-03",
+       "2025-06-03"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Lundi prochain, il doit comparaître.",
+     "gold": [
+      [
+       "2025-06-16",
+       "2025-06-16"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Dans deux jours, l'audience reprend.",
+     "gold": [
+      [
+       "2025-06-12",
+       "2025-06-12"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Ce matin, il a déposé la plainte.",
+     "gold": [
+      [
+       "2025-06-10",
+       "2025-06-10"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Hier soir, il y a eu une bagarre.",
+     "gold": [
+      [
+       "2025-06-09",
+       "2025-06-09"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il y a quinze jours, il a reçu le colis.",
+     "gold": [
+      [
+       "2025-05-27",
+       "2025-05-27"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "L'an dernier, il a été muté.",
+     "gold": [
+      [
+       "2024-01-01",
+       "2024-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Samedi dernier, le maquis était fermé.",
+     "gold": [
+      [
+       "2025-06-07",
+       "2025-06-07"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Le week-end, il était à Grand-Bassam.",
+     "gold": [
+      [
+       "2025-06-06",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il y a longtemps, ils étaient associés.",
+     "gold": [
+      {
+       "kind": "ancien"
+      }
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Il est parti deux jours après le 14 avril 2025.",
+     "gold": [
+      [
+       "2025-04-16",
+       "2025-04-16"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "La veille du 3 mars 2025, il a appelé.",
+     "gold": [
+      [
+       "2025-03-02",
+       "2025-03-02"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Une semaine avant le coup d'État de 1999, il a fui.",
+     "gold": [
+      [
+       "1999-12-17",
+       "1999-12-17"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Le 3 mars 2025, il est arrivé à Bouaké. Le lendemain, il est reparti.",
+     "gold": [
+      [
+       "2025-03-03",
+       "2025-03-03"
+      ],
+      [
+       "2025-03-04",
+       "2025-03-04"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Le 3 mars 2025, il est arrivé. Trois jours plus tard, il a vendu la voiture.",
+     "gold": [
+      [
+       "2025-03-03",
+       "2025-03-03"
+      ],
+      [
+       "2025-03-06",
+       "2025-03-06"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "La réunion a eu lieu le 5 mai 2025. Deux jours après la réunion, il a signé.",
+     "gold": [
+      [
+       "2025-05-05",
+       "2025-05-05"
+      ],
+      [
+       "2025-05-07",
+       "2025-05-07"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Le 12 février 2025, l'accident a eu lieu. Ce jour-là, il pleuvait.",
+     "gold": [
+      [
+       "2025-02-12",
+       "2025-02-12"
+      ],
+      [
+       "2025-02-12",
+       "2025-02-12"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Le 10 janvier 2025, il a reçu l'argent ; une semaine plus tard, il l'a transféré.",
+     "gold": [
+      [
+       "2025-01-10",
+       "2025-01-10"
+      ],
+      [
+       "2025-01-17",
+       "2025-01-17"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Au lendemain du coup d'État de 1999, il a quitté Abidjan.",
+     "gold": [
+      [
+       "1999-12-25",
+       "1999-12-25"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Deux jours après la réunion, il a signé.",
+     "gold": []
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant la CAN, il était à Abidjan.",
+     "gold": [
+      [
+       "2024-01-13",
+       "2024-02-11"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Le jour de la fête de l'indépendance 2024, il a défilé.",
+     "gold": [
+      [
+       "2024-08-07",
+       "2024-08-07"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "À la Tabaski 2024, il a acheté deux moutons.",
+     "gold": [
+      [
+       "2024-06-16",
+       "2024-06-16"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant le Ramadan 2025, il ne sortait pas.",
+     "gold": [
+      [
+       "2025-03-01",
+       "2025-03-30"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "À Pâques 2025, il était au village.",
+     "gold": [
+      [
+       "2025-04-20",
+       "2025-04-20"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "À Noël dernier, il a reçu l'enveloppe.",
+     "gold": [
+      [
+       "2024-12-25",
+       "2024-12-25"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant la crise post-électorale, il s'est caché.",
+     "gold": [
+      [
+       "2010-11-28",
+       "2011-04-11"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "À la présidentielle de 2020, il était assesseur.",
+     "gold": [
+      [
+       "2020-10-31",
+       "2020-10-31"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant la saison des pluies 2023, la route était coupée.",
+     "gold": [
+      [
+       "2023-05-01",
+       "2023-10-31"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Au jour de l'an, il a appelé sa mère.",
+     "gold": [
+      [
+       "2025-01-01",
+       "2025-01-01"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Le coup d'État de 1999 a tout changé.",
+     "gold": [
+      [
+       "1999-12-24",
+       "1999-12-24"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Les inondations de juin 2018 ont détruit sa maison.",
+     "gold": [
+      [
+       "2018-06-01",
+       "2018-06-30"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant la rébellion, il vivait à Korhogo.",
+     "gold": [
+      [
+       "2002-09-19",
+       "2011-04-11"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Du 3 au 7 mars 2024, il était en mission.",
+     "gold": [
+      [
+       "2024-03-03",
+       "2024-03-07"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Entre janvier et mars 2023, les versements ont continué.",
+     "gold": [
+      [
+       "2023-01-01",
+       "2023-03-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Début 2020, il a ouvert la boutique.",
+     "gold": [
+      [
+       "2020-01-01",
+       "2020-03-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Fin 2019, il a fermé le compte.",
+     "gold": [
+      [
+       "2019-10-01",
+       "2019-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Courant mai 2025, il a changé de voiture.",
+     "gold": [
+      [
+       "2025-05-01",
+       "2025-05-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "De 2015 à 2018, il était gérant.",
+     "gold": [
+      [
+       "2015-01-01",
+       "2018-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Au premier trimestre 2024, les pertes ont doublé.",
+     "gold": [
+      [
+       "2024-01-01",
+       "2024-03-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Depuis le 2 mai 2025, il ne répond plus.",
+     "gold": [
+      [
+       "2025-05-02",
+       "2025-06-10"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Ya deux jours, on l'a vu au carrefour.",
+     "gold": [
+      [
+       "2025-06-08",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Y a trois semaines il est venu ici.",
+     "gold": [
+      [
+       "2025-05-20",
+       "2025-05-20"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Mois passé, il a pris l'argent.",
+     "gold": [
+      [
+       "2025-05-01",
+       "2025-05-31"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Semaine passée, les gbakas étaient en grève.",
+     "gold": [
+      [
+       "2025-06-02",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "L'année passée, il a construit sa maison.",
+     "gold": [
+      [
+       "2024-01-01",
+       "2024-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Avant-hier soir, il y a eu palabre.",
+     "gold": [
+      [
+       "2025-06-08",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Hier nuit, le magasin a été cassé.",
+     "gold": [
+      [
+       "2025-06-09",
+       "2025-06-09"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "On s'est vus le 14 du mois passé.",
+     "gold": [
+      [
+       "2025-05-14",
+       "2025-05-14"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "À la fin du mois passé, il a disparu.",
+     "gold": [
+      [
+       "2025-05-21",
+       "2025-05-31"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Dimanche passé, il était à l'église.",
+     "gold": [
+      [
+       "2025-06-08",
+       "2025-06-08"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Ça fait un bail qu'on ne l'a pas vu.",
+     "gold": [
+      {
+       "kind": "ancien"
+      }
+     ]
+    },
+    {
+     "cat": "ambigu",
+     "text": "Le 05/06/2025, il a encaissé le chèque.",
+     "gold": [
+      [
+       "2025-06-05",
+       "2025-06-05"
+      ]
+     ]
+    },
+    {
+     "cat": "ambigu",
+     "text": "Le 04/14/2025, il a encaissé le chèque.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "ambigu",
+     "text": "Le 12/11/24, il a encaissé le chèque.",
+     "gold": [
+      [
+       "2024-11-12",
+       "2024-11-12"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le l4 avril 2025, il a payé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 14 avri1 2025, il a payé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 14avril2025, il a payé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 14 avril 2O25, il a payé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le quatorze avril deux mille vingt-cinq, il a payé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le deux mai 2025, il a payé.",
+     "gold": [
+      [
+       "2025-05-02",
+       "2025-05-02"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 1 er avril 2025, il a payé.",
+     "gold": [
+      [
+       "2025-04-01",
+       "2025-04-01"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 14 avril 2025, il a payé.",
+     "gold": [
+      [
+       "2025-04-14",
+       "2025-04-14"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 31/02/2025, il a payé.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Il a noté l'adresse dans son cahier.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "La hiérarchie de la police a réagi.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "La guerre en Ukraine a fait monter les prix.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Le coup d'État au Mali en 2020 a surpris tout le monde.",
+     "gold": [
+      [
+       "2020-01-01",
+       "2020-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Il a payé 2000 francs au gérant.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Il est né avant-hier, il ne connaît rien.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Ils ont travaillé pendant trois jours.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Tous les lundis, il va au marché.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Au lendemain de la signature, rien n'a bougé.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Mars Inc. a racheté la marque.",
+     "gold": []
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 3 mars dernier, il a porté plainte.",
+     "gold": [
+      [
+       "2025-03-03",
+       "2025-03-03"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "En 2023, il a ouvert un compte à Yopougon.",
+     "gold": [
+      [
+       "2023-01-01",
+       "2023-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 31/02/2024, le colis est arrivé.",
+     "gold": []
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Ça fait deux semaines qu'il ne vient plus au travail.",
+     "gold": [
+      [
+       "2025-05-27",
+       "2025-06-10"
+      ]
+     ]
+    }
+   ]
+  },
+  "holdout": {
+   "J": "2025-11-20",
+   "cases": [
+    {
+     "cat": "absolu",
+     "text": "Les faits remontent au 23 octobre 2025.",
+     "gold": [
+      [
+       "2025-10-23",
+       "2025-10-23"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le versement du 05.11.2025 n'a jamais été reçu.",
+     "gold": [
+      [
+       "2025-11-05",
+       "2025-11-05"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Le 2 novembre, il a quitté Daloa.",
+     "gold": [
+      [
+       "2025-11-02",
+       "2025-11-02"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Le 28 décembre, il est parti.",
+     "gold": [
+      [
+       "2024-12-28",
+       "2024-12-28"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Avant-hier matin, le gérant a disparu.",
+     "gold": [
+      [
+       "2025-11-18",
+       "2025-11-18"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il y a huit jours, il a encaissé.",
+     "gold": [
+      [
+       "2025-11-13",
+       "2025-11-13"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il y a 3 semaines, la boutique a brûlé.",
+     "gold": [
+      [
+       "2025-10-30",
+       "2025-10-30"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Mercredi dernier, il a été entendu.",
+     "gold": [
+      [
+       "2025-11-19",
+       "2025-11-19"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Vendredi prochain, il doit rendre la voiture.",
+     "gold": [
+      [
+       "2025-11-21",
+       "2025-11-21"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "La semaine passée, la police l'a convoqué.",
+     "gold": [
+      [
+       "2025-11-10",
+       "2025-11-16"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Le mois passé, il a vendu sa moto.",
+     "gold": [
+      [
+       "2025-10-01",
+       "2025-10-31"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Ya un mois, il a changé de puce.",
+     "gold": [
+      [
+       "2025-10-20",
+       "2025-10-20"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Ça fait deux ans qu'il est arrivé à Abidjan.",
+     "gold": [
+      [
+       "2023-11-20",
+       "2023-11-20"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "En juillet 2024, il a ouvert le maquis.",
+     "gold": [
+      [
+       "2024-07-01",
+       "2024-07-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Entre 2019 et 2021, il travaillait à San-Pedro.",
+     "gold": [
+      [
+       "2019-01-01",
+       "2021-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Du 10 au 14 février 2025, il était à Man.",
+     "gold": [
+      [
+       "2025-02-10",
+       "2025-02-14"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Fin octobre 2025, le compte a été vidé.",
+     "gold": [
+      [
+       "2025-10-21",
+       "2025-10-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Au deuxième trimestre 2025, les ventes ont chuté.",
+     "gold": [
+      [
+       "2025-04-01",
+       "2025-06-30"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Depuis le 1er septembre 2025, il ne paie plus le loyer.",
+     "gold": [
+      [
+       "2025-09-01",
+       "2025-11-20"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Deux semaines après le 3 juin 2025, il a récupéré le colis.",
+     "gold": [
+      [
+       "2025-06-17",
+       "2025-06-17"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Le 14 mars 2024, il a signé. Le surlendemain, il a encaissé.",
+     "gold": [
+      [
+       "2024-03-14",
+       "2024-03-14"
+      ],
+      [
+       "2024-03-16",
+       "2024-03-16"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Le 9 août 2025, réunion à Bingerville. Cinq jours plus tard, la somme a disparu.",
+     "gold": [
+      [
+       "2025-08-09",
+       "2025-08-09"
+      ],
+      [
+       "2025-08-14",
+       "2025-08-14"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "La veille de la Tabaski 2025, il a acheté le mouton.",
+     "gold": [
+      [
+       "2025-06-05",
+       "2025-06-05"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_fait",
+     "text": "Au lendemain de l'accident du 4 avril 2025, il a fui.",
+     "gold": [
+      [
+       "2025-04-05",
+       "2025-04-05"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant la CAN 2023, il vendait des maillots.",
+     "gold": [
+      [
+       "2024-01-13",
+       "2024-02-11"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "À Noël 2024, il était à Bouaké.",
+     "gold": [
+      [
+       "2024-12-25",
+       "2024-12-25"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Le jour de l'an 2025, il a appelé.",
+     "gold": [
+      [
+       "2025-01-01",
+       "2025-01-01"
+      ]
+     ]
+    },
+    {
+     "cat": "evenement",
+     "text": "Pendant les inondations de 2018, sa maison a été touchée.",
+     "gold": [
+      [
+       "2018-05-01",
+       "2018-10-31"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le vendredi 15 mars 2024, il est venu.",
+     "gold": [
+      [
+       "2024-03-15",
+       "2024-03-15"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 15/03/2024 à 14h30, transfert Orange Money.",
+     "gold": [
+      [
+       "2024-03-15",
+       "2024-03-15"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Le 2024-03-15T14:30, connexion.",
+     "gold": [
+      [
+       "2024-03-15",
+       "2024-03-15"
+      ]
+     ]
+    },
+    {
+     "cat": "absolu",
+     "text": "Il est né le 12 janvier 1990.",
+     "gold": [
+      [
+       "1990-01-12",
+       "1990-01-12"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le l5 mars 2024, il a payé.",
+     "gold": [
+      [
+       "2024-03-15",
+       "2024-03-15"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 15 mars2024, il a payé.",
+     "gold": [
+      [
+       "2024-03-15",
+       "2024-03-15"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le quinze mars deux mille vingt-quatre, il a payé.",
+     "gold": [
+      [
+       "2024-03-15",
+       "2024-03-15"
+      ]
+     ]
+    },
+    {
+     "cat": "bruit",
+     "text": "Le 30/02/2024, paiement.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Il a écrit dans son cahier de texte hier.",
+     "gold": [
+      [
+       "2025-11-19",
+       "2025-11-19"
+      ]
+     ]
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Le hiérarque du parti a parlé.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "La guerre du Golfe a fait monter le pétrole.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Il a lu le cahier des charges.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Le lundi, il ferme la boutique.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Il est resté trois semaines à Abidjan.",
+     "gold": []
+    },
+    {
+     "cat": "faux_positif",
+     "text": "Le coup d'État en Guinée en 2021 a inquiété.",
+     "gold": [
+      [
+       "2021-01-01",
+       "2021-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Il est arrivé lundi.",
+     "gold": [
+      [
+       "2025-11-17",
+       "2025-11-17"
+      ]
+     ]
+    },
+    {
+     "cat": "partiel",
+     "text": "Mi-novembre, le chantier a repris.",
+     "gold": [
+      [
+       "2025-11-11",
+       "2025-11-20"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Début 2024, il a acheté un terrain.",
+     "gold": [
+      [
+       "2024-01-01",
+       "2024-03-31"
+      ]
+     ]
+    },
+    {
+     "cat": "periode",
+     "text": "Courant 2023, les menaces ont commencé.",
+     "gold": [
+      [
+       "2023-01-01",
+       "2023-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "L'an dernier à la même période, il était en prison.",
+     "gold": [
+      [
+       "2024-01-01",
+       "2024-12-31"
+      ]
+     ]
+    },
+    {
+     "cat": "relatif_doc",
+     "text": "Dans une semaine, le procès s'ouvre.",
+     "gold": [
+      [
+       "2025-11-27",
+       "2025-11-27"
+      ]
+     ]
+    },
+    {
+     "cat": "ivoirien",
+     "text": "Y a deux semaines on l'a vu à Treichville.",
+     "gold": [
+      [
+       "2025-11-06",
+       "2025-11-06"
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}
